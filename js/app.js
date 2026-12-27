@@ -7,16 +7,11 @@ const pages={
   admin:adminHome,sekolah:()=>manage('sekolah'),akun:()=>manage('akun'),
   konten:()=>manage('konten'),pengaturan:profile
 }
-const publicRoutes=['beranda','program','edukasi','tentang','faq']
+const publicRoutes=['beranda','program','edukasi','tentang','faq','paket','mitra']
 let current=''
-function setRole(id){
-  if(id!==state.role){
-    state.role=id;resetChat();state.notes=[];state.quiz=null;state.draft=null
-    state.selection=null;state.sort='all';state.learnTab='Semua';state.readAlerts=false
-  }
-}
+const allowed=route=>menus[state.role].some(([key])=>key===route)
 function portal(route){
-  const [role,name]=roles[state.role]
+  const [role]=roles[state.role],name=esc(state.user.name)
   const menu=menus[state.role],title=menu.find(([key])=>key===route)[1]
   document.title=title+' · SIGAP'
   return `<div class="portal"><button class="shade" data-action="menu" aria-label="Tutup navigasi"></button>
@@ -24,13 +19,13 @@ function portal(route){
       <div class="spread">${logo}${btn('menu','Tutup menu','X','icon-only mobile')}</div>
       <div class="identity">${avatar}<div><b>Halo, ${name}!</b><small>${role}</small></div></div>
       <nav aria-label="Menu ${role}">${menu.map(([key,label,sym])=>`<a class="nav-option" href="#${key}" ${route===key?'aria-current="page"':''}>${icon(sym)}${label}</a>`).join('')}</nav>
-      <div class="rail-bottom">${btn('help','Bantuan segera','LifeBuoy','choice')}${link('masuk','Ganti peran','UsersRound','nav-option')}</div>
+      <div class="rail-bottom">${btn('help','Bantuan segera','LifeBuoy','choice')}${btn('reset','Keluar','LogOut','nav-option')}</div>
     </aside>
     <div class="workspace">
       <header class="topbar">
         ${btn('menu','Buka menu','Menu','icon-only mobile')}
         ${route===state.role?`<div class="greeting"><h2>Halo, ${name}! 👋</h2><small>Selamat datang di SIGAP.</small></div>`:btn('search','Cari materi, bantuan, atau informasi…','Search','search-box')}
-        <div class="row"><button data-action="privacy" class="pill demo">Mode demo</button>
+        <div class="row">${link('paket',premium()?'Premium':'Gratis',premium()?'Crown':'Heart','pill plan-badge')}
           ${route===state.role?btn('search','Cari','Search','icon-only'):''}
           ${btn('alerts','Notifikasi','Bell','icon-only '+(state.readAlerts?'':'unread'))}
           <button class="row switch" data-action="account" aria-label="Menu akun">${avatar}${icon('ChevronDown',16)}</button></div>
@@ -42,48 +37,66 @@ function render(scroll=false){
   if(modal.open)modal.close()
   const was=current
   let route=location.hash.slice(1)||'beranda'
-  if(!Object.hasOwn(pages,route)&&!publicRoutes.includes(route)&&route!=='masuk')route='beranda'
-  if(route!=='kasus')state.selection=null
-  if(route==='kasus'&&state.selection&&!state.reports.some(r=>r.id===state.selection))state.selection=null
-  document.title='SIGAP — Ruang Aman, Suara Berarti'
-  if(publicRoutes.includes(route))app.innerHTML=home()
-  else if(route==='masuk')app.innerHTML=login()
-  else {
-    let role=state.role
-    if(publicRoutes.includes(was)&&menus.siswa.some(([id])=>id===route))role='siswa'
-    if(!menus[role].some(([key])=>key===route))role=Object.keys(menus).find(id=>menus[id].some(([key])=>key===route))
-    const disabled=accounts.some(a=>a.name===roles[role][1]&&a.role===role&&!a.active)
-    if(role!=='admin'&&(disabled||!schools[0].active)){
-      if(location.hash!=='#masuk')history.replaceState(null,'','#masuk')
-      route='masuk';app.innerHTML=login();notify('Akses demo nonaktif. Periksa pengaturan Administrator.')
-    }else{setRole(role);app.innerHTML=portal(route)}
+  const auth=['masuk','daftar']
+  if(!Object.hasOwn(pages,route)&&!publicRoutes.includes(route)&&!auth.includes(route))route='beranda'
+  if(route!=='kasus'||!state.reports.some(r=>r.id===state.selection))state.selection=null
+  if(publicRoutes.includes(route)) {
+    state.destination=null
+    app.innerHTML=home()
+  } else if(route==='sigi'&&!state.user) {
+    app.innerHTML=home(true)+`<div class="guest-shade" data-action="closeGuest"></div><aside class="guest-chat" aria-label="SIGI Chat">${chatView()}</aside>`
+  } else if(!state.user){
+    if(!auth.includes(route)){
+      state.destination=route
+      route='masuk'
+    }
+    app.innerHTML=login(route==='daftar')
+  } else {
+    if(!allowed(route)){
+      if(!auth.includes(route))notify('Fitur ini tidak tersedia untuk peranmu.')
+      route=state.role
+      history.replaceState(null,'','#'+route)
+    }
+    app.innerHTML=portal(route)
   }
   current=route
   app.classList.remove('menu-open')
   if(publicRoutes.includes(route)&&route!=='beranda')document.getElementById(route)?.scrollIntoView({behavior:scroll?'smooth':'instant'})
   else if(scroll||was!==current||route==='lapor'||route==='kuesioner')window.scrollTo({top:0,behavior:'instant'})
-  if(route==='sigi')focusLatest()
+  if(route==='sigi'){focusLatest();if(!state.user)qs('.guest-chat .icon-only')?.focus()}
 }
 function go(route){
   if(location.hash!=='#'+route)history.pushState(null,'','#'+route)
   render(true)
 }
-actions.account=()=>dialog('Akun simulasi',`<div class="stack">${link(state.role==='admin'?'pengaturan':'profil',roles[state.role][1]+' · '+roles[state.role][0],'UserRound','choice')}${link('masuk','Ganti peran','UsersRound','choice')}${btn('reset','Akhiri sesi','LogOut','choice')}</div>`)
-actions.alerts=()=>{
+actions.account=()=>dialog('Akun saya',`<div class="stack">${link(state.role==='admin'?'pengaturan':'profil',state.user.name+' · '+roles[state.role][0],'UserRound','choice')}${link('paket',premium()?'Premium aktif':'Jelajahi Premium','Crown','choice')}${btn('reset','Keluar','LogOut','choice')}</div>`)
+actions.closeGuest=()=>go('beranda')
+async function navigate(route){
+  // Reload shared dashboards on entry so other roles' updates appear without a page reload.
+  const source=location.hash
+  if(state.user&&allowed(route)&&route!=='sigi'){
+    try {await refresh()}catch(error){notify(error.message)}
+    if(location.hash!==source)return
+  }
+  go(route)
+}
+actions.alerts=async()=>{
+  await refresh()
   state.readAlerts=true
   qs('.unread')?.classList.remove('unread')
+  const report=ownReports()[0]
   const [route,label]={
-    siswa:['riwayat','Laporan #'+ownReports()[0].id+' · '+ownReports()[0].status],
-    keluarga:['konsultasi',state.appointments.length?'Periksa konsultasi keluarga':'Coba ajukan konsultasi keluarga'],
+    siswa:report?['riwayat','Laporan #'+report.id+' · '+report.status]:['belajar','Temukan e-modul di Ruang Belajar'],
+    keluarga:['konsultasi',state.appointments.length?'Periksa konsultasi keluarga':'Ajukan konsultasi keluarga'],
     bk:['kasus',state.reports.filter(r=>r.status===statuses[0]).length+' laporan baru'],
-    admin:['sekolah','Periksa daftar sekolah mitra']
+    admin:['sekolah','Periksa pendaftaran sekolah mitra']
   }[state.role]
-  dialog('Notifikasi demo',link(route,label,'Bell','choice'))
+  dialog('Notifikasi',`<div class="stack">${state.role==='siswa'?reminder():''}${link(route,label,'Bell','choice')}</div>`)
 }
 function searchResults(value){
   const match=t=>t.toLowerCase().includes(value.toLowerCase().trim())
   const nav=menus[state.role].filter(([,label])=>match(label)).map(([key,label,sym])=>link(key,label,sym,'choice'))
-  const content=['siswa','bk'].includes(state.role)?modules.map((m,i)=>!m.hidden&&match(m.title+' '+m.type)?btn('read',m.title,m.symbol,'choice',i):''):[]
+  const content=['siswa','bk','keluarga'].includes(state.role)?modules.map((m,i)=>!m.hidden&&match(m.title+' '+m.type)?btn('read',m.title,m.symbol,'choice',i):''):[]
   return [match('Bantuan segera')?btn('help','Bantuan segera','LifeBuoy','choice'):'',...nav,...content].join('')||empty('Belum ada hasil. Coba kata lain.')
 }
 actions.search=()=>{
@@ -104,15 +117,23 @@ document.addEventListener('click',e=>{
     const route=a.getAttribute('href').slice(1)
     if(route==='utama'){qs('#utama').tabIndex=-1;qs('#utama').focus();return}
     if(route==='kasus')state.selection=null
-    go(route);return
+    runAction(navigate,[route])
+    return
   }
-  if(action)actions[action.dataset.action]?.(action.dataset.value,action)
+  if(action)runAction(actions[action.dataset.action],[action.dataset.value,action],action)
 })
 document.addEventListener('change',e=>{
+  if(e.target.name==='role'&&qs('#codeLabel')){
+    const bk=e.target.value==='bk'
+    qs('#codeLabel').textContent=bk?'Kode undangan Guru BK':'Kode sekolah (opsional)'
+    e.target.form.elements.code.required=bk
+    qs('#joinInfo').textContent=bk?'Undangan satu kali dari pengelola SIGAP setelah sekolah diverifikasi.':'Bisa diisi nanti di Profil.'
+  }
   if(e.target.name==='safety')qs('#urgent').hidden=e.target.value===safety[0]
 })
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!modal.open){
+    if(current==='sigi'&&!state.user)return actions.closeGuest()
     if(app.classList.contains('menu-open'))actions.menu()
     const dropdown=qs('.dropdown')
     if(dropdown&&!dropdown.hidden)actions.programs()
@@ -121,7 +142,8 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('submit',e=>{
   e.preventDefault()
   const form=e.target
-  forms[form.dataset.form]?.(new FormData(form),form)
+  runAction(forms[form.dataset.form],[new FormData(form),form],e.submitter)
 })
 window.addEventListener('popstate',()=>render(true))
-render()
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+boot()

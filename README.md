@@ -1,69 +1,78 @@
 # SIGAP · Ruang Aman, Suara Berarti
 
-Prototipe web berbahasa Indonesia untuk mengenali perundungan di SMP, mencoba percakapan dengan Sigi, dan mempelajari alur pendampingan bersama Guru BK dan keluarga.
+SIGAP menghubungkan siswa, Guru BK, keluarga, dan pengelola sekolah. Siswa bisa menggunakan SIGI Chat, Berani Lapor, dan Mental Mapping. Laporan hanya dikirim setelah siswa meninjau dan mengonfirmasinya.
 
-> **Gunakan cerita dan data rekaan.** Semua peran bisa dibuka oleh orang yang memegang tab ini. SIGAP tidak mengirim laporan ke sekolah, tidak menghubungi layanan darurat, dan tidak menyediakan konseling langsung. Jika ada bahaya nyata, segera cari orang dewasa tepercaya di tempat yang aman.
+## Menjalankan SIGAP
 
-## Menjalankan website
+Gunakan **Node.js 24** dengan SQLite bawaan. Jalankan dari folder proyek. Aplikasi membutuhkan server Node dan penyimpanan persisten. Membuka `index.html` atau memakai GitHub Pages saja tidak menjalankan API.
 
-1. Unduh repositori lewat **Code → Download ZIP** dan ekstrak, atau klon dengan `git clone https://github.com/ibnihilma-nie/sigap.git`.
-2. Buka `index.html` di Chrome, Edge, Safari, atau Firefox versi baru. Pertahankan folder aset, gaya, dan skrip di samping berkas HTML.
-3. Pilih **Masuk** untuk membuka akun contoh atau **Cari Bantuan** untuk langsung bertemu Sigi. Pada layar kecil, gunakan menu di kiri atas dasbor untuk berpindah peran.
+1. Buat berkas `.env` di sebelah `package.json`. Isi `SIGAP_ADMIN_PASSWORD` dengan kata sandi unik yang panjang, minimal 10 karakter. Jangan masukkan berkas itu ke Git.
+2. Jalankan `npm start`. Tidak perlu memasang dependensi.
+3. Buka [SIGAP lokal](http://127.0.0.1:3000/). Pilih **Masuk** dengan nama pengguna `admin` dan kata sandi tadi.
+4. Setelah akun admin terbentuk, nilai `SIGAP_ADMIN_PASSWORD` dapat dihapus dari lingkungan. Mengubahnya tidak mengganti kata sandi akun yang sudah dibuat. Tanpa nilai awal itu, pendaftaran publik tetap tersedia dan tidak ada admin bawaan.
 
-Tidak perlu instalasi paket, kunci API, atau server basis data. Alternatif untuk pengembangan lokal adalah menjalankan `python -m http.server 8000` dari direktori repositori, lalu membuka [localhost](http://localhost:8000/). Aset dan font tersedia secara lokal. Video dan situs rujukan memerlukan internet.
-
-## Skenario presentasi
-
-Gunakan satu tab tanpa memuat ulang halaman.
-
-1. Pilih **Siswa → Mulai Cerita dengan Sigi → Aku mengalami perundungan → Ya, aku aman → Ejekan atau julukan**. Cabang **Tidak, aku terancam** menampilkan arahan untuk mencari bantuan segera.
-2. Klik **Coba buat laporan**. Gunakan contoh cerita “Saat istirahat, teman-teman memanggilku dengan julukan yang tidak kusukai.” Pilih lokasi rekaan, lewati lampiran, tentukan keamanan, lalu pilih **Sembunyikan nama di dasbor BK**.
-3. Tinjau dan konfirmasikan laporan simulasi. Catat kode baru. Kode pertama setelah reset adalah **SL-0428**.
-4. Pilih **Ganti peran → Guru BK**. Buka laporan yang sama. Ubah status, isi pesan dan tanggal konseling, lalu simpan.
-5. Kembali ke **Siswa → Status Laporan**. Periksa riwayat dan buka **Pendampingan**.
-6. Coba **Orang Tua → Konsultasi**, kemudian konfirmasi permintaan di **Guru BK → Pendampingan**. Pilih **Akhiri sesi** di menu akun untuk mereset seluruh demo.
-
-## Cakupan fitur
-
-| Peran | Fitur |
+| Variabel | Fungsi |
 | --- | --- |
-| Siswa | Profil rekaan, materi, video, seminar, refleksi sukarela, chat Sigi, laporan tujuh langkah, riwayat, catatan pribadi, dan jadwal |
-| Guru BK | Filter laporan, indikator keamanan, pesan tindak lanjut, jadwal, diskusi rujukan psikolog, ringkasan refleksi yang dibagikan, dan konsultasi keluarga |
-| Orang tua | Panduan percakapan, seminar, Sigi, dan permintaan konsultasi |
-| Administrator | Tambah atau nonaktifkan data contoh sekolah, akun dan materi. Akun tambahan hanya untuk simulasi pengelolaan. |
+| `SIGAP_ADMIN_PASSWORD` | Membuat admin pertama pada basis data baru |
+| `SIGAP_DB` | Lokasi SQLite, bawaan `data/sigap.sqlite` |
+| `HOST` dan `PORT` | Alamat dengar, bawaan `127.0.0.1` dan `3000` |
+| `SIGAP_ORIGIN` | Origin publik persis dengan skema dan tanpa garis miring akhir. Untuk HTTPS di balik reverse proxy, isi agar pemeriksaan origin sesuai dan cookie memakai Secure |
 
-## Cara kerja dan batas privasi
+## Mengaktifkan sekolah
 
-- Sigi memakai pohon percakapan dan pencocokan kata kunci sederhana. Sigi dapat keliru memahami teks, tidak menilai kondisi klinis, dan tidak memanggil bantuan. Pesan chat tidak disalin otomatis ke laporan.
-- Data interaksi disimpan di memori halaman. Berganti peran menghapus chat, catatan pribadi, jawaban refleksi, dan draf laporan. Laporan yang sudah dikonfirmasi dan ringkasan yang dibagikan tetap ada sampai halaman dimuat ulang atau sesi diakhiri.
-- Opsi sembunyikan nama hanya mengubah tampilan. Cerita dan nama lampiran tetap terlihat. Konten berkas tidak dibaca, disimpan, atau diunggah. Pengguna dapat memilih nama rekaan dari daftar.
-- Pemisahan layar merupakan simulasi. Tidak tersedia autentikasi, otorisasi sisi server, penyimpanan permanen, AI generatif, atau notifikasi keluar. Jangan gunakan prototipe ini untuk laporan siswa sungguhan.
-- Sebelum penggunaan operasional, sekolah perlu menyusun prosedur perlindungan dan respons bersama petugas, meninjau persetujuan serta pengelolaan data anak, dan menyiapkan layanan autentikasi, pembatasan akses, serta pengamanan data.
+1. Perwakilan sekolah membuka **Mitra → Bergabung sebagai mitra** dan memilih Gratis atau Premium. Pengelola menerima pengajuan di **Sekolah Mitra**.
+2. Pengelola memeriksa identitas sekolah dan kontak secara terpisah. Untuk Premium, verifikasi pembayaran dilakukan secara manual. Pilih **Aktifkan Gratis** atau **Aktifkan Premium**. Nama dan kota tampil di beranda hanya untuk pelanggan Premium aktif yang mengizinkan publikasi.
+3. Sampaikan **undangan Guru BK** melalui kanal pribadi kepada guru terverifikasi. Kode ini hanya dapat dipakai sekali. Pengelola bisa membuat undangan baru untuk guru lain.
+4. Guru mendaftar sebagai **Guru BK** dengan undangan tersebut. Bagikan **kode sekolah** dari dasbor BK kepada siswa dan keluarga yang berhak. Mereka bisa memasukkannya saat mendaftar atau di **Profil**.
+5. Untuk mencoba beberapa akun sekaligus, gunakan profil browser terpisah. Semua tab dari profil yang sama memakai satu sesi. Sesi berlaku delapan jam. Keluar setelah selesai.
 
-## Struktur kode
+## Akses sekolah
 
-| Lokasi | Isi |
-| --- | --- |
-| `index.html` | Kerangka dan urutan pemuatan skrip tanpa proses build |
-| `styles/` | Tampilan halaman depan, portal, dan aturan responsif |
-| `js/core.js`, `js/app.js` | Data sesi, navigasi, dialog, dan pergantian peran |
-| `js/home.js`, `js/content.js` | Halaman depan, akun demo, materi dan pertanyaan |
-| `js/sigi.js` | Alur percakapan dan interpretasi teks |
-| `js/student.js`, `js/reports.js` | Dasbor, refleksi, pelaporan, pelacakan, dan konseling |
-| `js/portals.js` | Tampilan Guru BK, keluarga, dan administrator |
-| `assets/`, `js/icons.js` | Logo perisai, ilustrasi, font, ikon dan lisensi |
-| `tests/flows.test.cjs` | Pengujian logika dan kelengkapan aset dengan Node.js |
+| Fitur | Gratis | Premium |
+| --- | --- | --- |
+| SIGI Chat | Satu percakapan aktif | Buka kembali hingga 20 percakapan terakhir |
+| Batas per obrolan | 100 pesan terbaru | 100 pesan terbaru |
+| Tampilan Sigi | Otomatis dan Klasik | Tambahan pilihan Daun, Senja, dan Laut |
+| Berani Lapor, bantuan segera, tindak lanjut, materi, konsultasi, dan Mental Mapping | Tersedia sesuai peran | Tersedia sesuai peran |
+| Biaya | Tanpa biaya | Berdasarkan penawaran sekolah |
+
+Guru BK pada paket Gratis dapat mengajukan peningkatan dari menu **Paket**. Tidak ada pembayaran otomatis, pengiriman email, atau notifikasi eksternal. Pengelola mengatur status paket di dasbor admin.
+
+## Alur utama
+
+- **SIGI Chat** terbuka untuk tamu dari halaman depan. Tamu hanya menyimpan pesan di tab. Akun siswa dan keluarga menyimpan obrolan di server. Pengenalan maksud memakai aturan keselamatan, pencocokan kata, dan klasifikasi lokal dari kedekatan kalimat. Respons terpandu dapat keliru. Sigi tidak memakai model generatif atau meneruskan percakapan ke layanan AI luar.
+- **Berani Lapor** memerlukan akun siswa yang terhubung ke sekolah dengan Guru BK aktif. Jika siswa memilih jalur saksi, peran terisi otomatis dan bisa diubah. Pesan chat tidak disalin. Guru BK dapat mengubah status, mengirim catatan, dan menjadwalkan konseling. Siswa melihat pembaruan lewat **Status Laporan** dan **Pendampingan**.
+- **Ruang Belajar** memuat tiga e-modul dari [folder Google Drive](https://drive.google.com/drive/folders/1LLAVTalEa-9WA2ckpzxyLNfMbw4Thh3f?usp=sharing). Akses bergantung pada izin Drive. Guru BK dapat mengunggah PDF hingga 5 MB, menambahkan tautan video YouTube, dan menerbitkan seminar untuk sekolahnya.
+- **Keluarga** bisa membuka panduan dan mengajukan konsultasi. Guru BK mengonfirmasi lewat **Pendampingan**. Portal ini tidak memuat laporan atau chat anak.
+
+## Mental Mapping
+
+Guru BK memilih satu atau beberapa kelompok, tanggal mulai dan tanggal akhir berdasarkan WIB. Satu sekolah memiliki satu jadwal berjalan. Mengganti jadwal menghasilkan token baru dan menutup akses ke sesi lama. Pengingat H-3 muncul di dasbor dan notifikasi saat siswa membuka SIGAP tiga hari sebelum tes.
+
+| Kelompok | Butir | Bentuk jawaban |
+| --- | ---: | --- |
+| Pengalaman di sekolah | 32 | Lima pilihan frekuensi, pertanyaan pembuka, jumlah, dan isian sesuai konteks |
+| Perundungan dan respons teman | 15 | Tidak Pernah, Jarang, Sering, Selalu |
+| Keterampilan sosial dan dukungan | 14 | Empat pilihan frekuensi yang sama, sementara |
+| Perasaan dan kebiasaan sehari-hari | 25 | Empat pilihan frekuensi yang sama, sementara |
+
+Siswa menggunakan **token tes** dari guru selama jadwal aktif. Sistem menyimpan pembukaan dan penyelesaian tes. Jawaban terperinci berada dalam memori tab dan dihapus setelah penyelesaian. Pertanyaan boleh dilewati. Satu jawaban yang mengindikasikan pengalaman, kesaksian, atau perilaku terhadap teman dapat memunculkan saran dukungan. Jawaban tentang membantu teman, ketidakpastian, atau isian bebas tidak dipakai untuk menyimpulkan peran. Tidak ada ambang skor klinis atau diagnosis. Siswa bisa meninjau dan memilih mengirim ringkasan dengan nama akun kepada BK.
 
 ## Pengujian
 
-Jalankan `node --test tests/flows.test.cjs` menggunakan Node.js 20 atau lebih baru. Pengujian menggunakan lingkungan DOM tiruan. Untuk pemeriksaan visual, jalankan skenario presentasi di browser desktop dan ponsel.
+Jalankan `npm test`. Tes memakai server HTTP lokal, basis data terpisah, dan DOM tiruan. Cakupannya meliputi izin peran dan sekolah, penyimpanan setelah server dimulai ulang, token, chat, laporan, berkas, seminar, dan konsultasi. Untuk pengujian antarmuka, periksa navigasi, formulir, serta keterbacaan di layar ponsel dan desktop dengan data uji.
 
-## Aset dan rujukan
+## Sebelum penggunaan dengan data siswa
 
-Ilustrasi Sigi dan sekolah berasal dari referensi visual proyek SIGAP. Inter dan Poppins memakai SIL Open Font License. Ikon berasal dari Lucide. Salinan lisensi pihak ketiga tersedia di folder `assets`.
+Jalankan satu instans server dengan volume persisten dan HTTPS. Basis data SQLite menyimpan isi laporan, lampiran, percakapan, dan data kontak tanpa enkripsi di tingkat aplikasi. Batasi akses ke server dan berkas cadangan. Penyembunyian nama berlaku untuk tampilan BK. Akun tetap terhubung ke laporan pada server dan lampiran bisa mengungkap identitas.
+
+Siapkan verifikasi anggota sekolah, persetujuan dan prosedur perlindungan anak, kebijakan retensi dan penghapusan data, pemindaian berkas, pencadangan, pemulihan akun, dan alur respons petugas. Tinjau instrumen serta skala dengan Guru BK sebelum pemakaian. SIGAP tidak memanggil petugas darurat. Jika ada ancaman langsung, cari orang dewasa tepercaya dan gunakan kanal darurat resmi.
+
+## Aset dan referensi
+
+Ilustrasi Sigi dan sekolah berasal dari proyek SIGAP. Inter dan Poppins menggunakan SIL Open Font License. Ikon dari Lucide. Lisensi pihak ketiga tersedia di `assets/`.
 
 - [SAPA 129 KemenPPPA](https://laporsapa129.kemenpppa.go.id/)
 - [Call Center Polri](https://www.polri.go.id/kontak/call-center-110)
 - [Panduan perundungan digital UNICEF Indonesia](https://www.unicef.org/indonesia/id/child-protection/apa-itu-cyberbullying)
 - [Film pendek Langit Tak Selamanya Abu-Abu](https://www.youtube.com/watch?v=NhFZfIh5mZ4)
-

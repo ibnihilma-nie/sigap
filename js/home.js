@@ -1,14 +1,14 @@
 'use strict'
-function home(){
-  return `<div class="public">
+function home(inert=false){
+  return `<div class="public" ${inert?'inert':''}>
     <header class="site-header wrap">${logo}
       <nav id="navigation" aria-label="Navigasi utama">
-        <a href="#beranda" class="current">Beranda</a><a href="#tentang">Tentang Kami</a>
-        <div class="drop"><button data-action="programs" aria-expanded="false">Program ${icon('ChevronDown',18)}</button>
-        <div class="dropdown" hidden>${programs.map(([name],i)=>btn('program',name,programs[i][4],'nav-option',i)).join('')}${link('program','Semua program','LayoutDashboard','nav-option')}</div></div>
-        <a href="#edukasi">Edukasi</a>${btn('help','Bantuan','','nav-help')}
+        <a href="#tentang">Tentang Kami</a>
+        <div class="drop"><button data-action="programs" aria-expanded="false">Fitur ${icon('ChevronDown',18)}</button>
+        <div class="dropdown" hidden>${programs.map(([name],i)=>btn('program',name,programs[i][4],'nav-option',i)).join('')}${link('program','Semua fitur','LayoutDashboard','nav-option')}</div></div>
+        <a href="#edukasi">Edukasi</a><a href="#paket">Paket</a><a href="#mitra">Mitra</a>${btn('help','Bantuan','','nav-help')}
       </nav>
-      <div class="row">${link('masuk','Masuk','UserRound','button enter')}${btn('menu','Buka menu','Menu','icon-only mobile')}</div>
+      <div class="row">${link(state.user?state.role:'masuk',state.user?'Dasbor':'Masuk','UserRound','button enter')}${btn('menu','Buka menu','Menu','icon-only mobile')}</div>
     </header>
     <main id="utama">
       <section class="hero wrap">
@@ -16,11 +16,11 @@ function home(){
           <div class="eyebrow">Bersama ciptakan sekolah aman</div>
           <h1>Ruang Aman,<br><span>Suara Berarti.</span></h1>
           <p>Setiap cerita layak didengar.<br>Kenali, cegah, dan hadapi perundungan bersama SIGAP.</p>
-          <div class="row">${btn('support','Cari Bantuan','HandHeart')}${link('tentang','Kenali SIGAP','','button outline')}</div>
+          <div class="row">${link('sigi','SIGI Chat','MessageCircleMore')}${btn('support','Cari Bantuan','HandHeart','button outline')}</div>
         </div>${scene}
       </section>
       <section id="program" class="wrap programs">
-        <div class="eyebrow">Tiga langkah perubahan</div>
+        <div class="eyebrow">Fitur utama</div>
         <h2>Bersamamu di setiap langkah.</h2>
         <div class="thirds">${programs.map(([name,desc],i)=>`<article class="program tone-${i}">
           <div class="art art-${i}" aria-hidden="true"></div><h3>${name}</h3><p>${desc}</p>
@@ -31,63 +31,87 @@ function home(){
         <div class="buddy">${sigi()}<span>Hai, aku Sigi!</span></div>
         <div><div class="eyebrow">Tentang SIGAP</div><h2>Kamu bisa mulai dari satu cerita.</h2>
           <p>SIGAP membantu siswa SMP mengenali perundungan, mencari dukungan, dan memahami langkah yang bisa diambil bersama Guru BK dan orang tua.</p>
-          <p>Belum tahu harus mulai dari mana? Pilih jawaban atau tulis pesan untuk mencoba percakapan dengan Sigi, teman virtual SIGAP.</p>
-          ${link('sigi','Coba Chatbot Sigi','MessageCircleMore')}</div>
+          <p>Belum tahu harus mulai dari mana? Pilih jawaban atau tulis pesan untuk berbicara dengan Sigi, teman virtual SIGAP.</p>
+          ${link('sigi','Buka SIGI Chat','MessageCircleMore')}</div>
       </section>
       <section class="learn-band" id="edukasi"><div class="wrap">
         <div class="eyebrow">Ruang belajar</div><h2>Bagaimana kalau ini terjadi di kelasku?</h2>
-        <div class="thirds">${modules.slice(0,3).map((m,i)=>moduleCard(m,i,true)).join('')}</div>
+        <div class="thirds">${modules.filter(m=>!m.hidden&&m.id.startsWith("base-")).slice(0,3).map(m=>moduleCard(m,modules.indexOf(m),true)).join('')}</div>
       </div></section>
+      ${plans()}${partners()}
       <section class="wrap space split faq" id="faq"><div><div class="eyebrow">Tanya jawab</div><h2>Ada yang ingin kamu tanyakan?</h2>
         <p>Cari tahu cara menggunakan SIGAP dan siapa yang bisa membantumu.</p>${btn('help','Bantuan segera','LifeBuoy','button outline')}</div><div>${accordion(faq)}</div>
       </section>
-      <section class="wrap final-cta"><h2>Kenali. Ceritakan. Pulihkan.</h2><p>Coba peran siswa, Guru BK, orang tua, atau pengelola di sekolah simulasi.</p>${link('masuk','Coba SIGAP','UserRound')}</section>
+      <section class="wrap final-cta"><h2>Siap mendengarkan suara siswa?</h2><p>Hubungkan siswa, keluarga, dan Guru BK lewat SIGAP untuk sekolahmu.</p>${btn('apply','Daftarkan sekolah','School')}</section>
     </main>
-    <footer class="wrap">${logo}<p>Prototipe edukasi. Laporan tidak dikirim ke sekolah.</p>${btn('privacy','Privasi demo','LockKeyhole','inline')}</footer>
+    <footer class="wrap">${logo}<p>Ruang aman untuk siswa, guru, dan keluarga.</p>${btn('privacy','Privasi','LockKeyhole','inline')}</footer>
+    <a class="floating-sigi" href="#sigi">${avatar} SIGI Chat</a>
   </div>`
 }
 actions.programs=()=>{const list=qs('.dropdown');list.hidden=!list.hidden;qs('.drop button').setAttribute('aria-expanded',String(!list.hidden))}
 actions.program=i=>{
   const [title,,dest,label,,desc]=programs[i]
-  const alternate=[['kuesioner','Coba kuesioner'],['lapor','Simulasi laporan'],['riwayat','Status laporan']][i]
+  const alternate=[['belajar','Ruang belajar'],['riwayat','Status laporan'],['sigi','SIGI Chat']][i]
   dialog(title,`<div class="art art-${i}"></div><p>${desc}</p><div class="row">${link(dest,label)}${link(...alternate,'','button soft')}</div>`)
 }
 actions.support=()=>dialog('Bantuan apa yang kamu butuhkan?',`<p>Jika ada bahaya sekarang, cari guru atau orang dewasa tepercaya di dekatmu.</p>
   <div class="stack">${btn('help','Aku butuh bantuan segera','Phone','button urgent')}
   ${link('sigi','Aku ingin cerita dengan Sigi','MessageCircleMore','choice')}
-  ${link('lapor','Coba laporkan kejadian','Megaphone','choice')}
+  ${link('lapor','Berani Lapor','Megaphone','choice')}
   ${btn('talk','Cara bicara dengan Guru BK','UsersRound','choice')}</div>
-  <p class="meta">Sigi dan laporan di sini adalah simulasi. Tidak ada petugas yang menerima pesan.</p>`)
-function login(){
+  <p class="meta">Sigi tidak dapat memanggil petugas. Laporan dibaca melalui dasbor Guru BK.</p>`)
+function login(register=false){
+  const pending=programs.find(p=>p[2]===state.destination)
   return `<div class="public login"><header class="site-header wrap">${logo}${link('beranda','Kembali ke beranda','','inline')}</header>
     <main id="utama" class="wrap split"><div><div class="eyebrow">Selamat datang di SIGAP</div>
-      <h1>Masuk sebagai siapa?</h1><p>Pilih akun contoh untuk menjelajahi SIGAP. Kamu bisa berganti peran di tab yang sama.</p>${sigi()}</div>
-    <section class="panel stack">${Object.entries(roles).map(([id,[role,,sym,desc]])=>`<button class="role choice" data-action="login" data-value="${id}"><span class="tile">${icon(sym,26)}</span><span><b>${role}</b><small>${desc}</small></span></button>`).join('')}
-      ${notice('Mode demo tanpa kata sandi. Gunakan data rekaan saja.','LockKeyhole')}
-      ${btn('register','Buat profil siswa demo','UserRoundPen','inline')}</section>
-    </main></div>`
+      <h1>${register?'Buat akunmu.':'Senang kamu di sini.'}</h1><p>${pending?'Masuk untuk melanjutkan ke '+pending[0]+'.':'Satu akun untuk belajar, bercerita, dan menemukan dukungan.'}</p>${sigi()}</div>
+    <form class="panel stack" data-form="${register?'register':'login'}">
+      <div class="tabs">${link('masuk','Masuk','',register?'':'selected')}${link('daftar','Daftar','',register?'selected':'')}</div>
+      <label>Nama pengguna<input name="name" autocomplete="username" placeholder="Ketik namamu" minlength="2" maxlength="48" required></label>
+      ${register?'<small>Pilih nama panggilan yang unik. Hindari nama lengkap.</small>':''}
+      <label>Kata sandi<input type="password" name="password" autocomplete="${register?'new':'current'}-password" placeholder="Minimal 10 karakter" minlength="10" maxlength="128" required></label>
+      ${register?`<label>Peran<select name="role"><option value="siswa">Siswa</option><option value="keluarga">Orang Tua</option><option value="bk">Guru BK</option></select></label>
+      <label><span id="codeLabel">Kode sekolah (opsional)</span><input autocomplete="off" name="code" maxlength="32"></label>
+      <small id="joinInfo">Bisa diisi nanti di Profil. Guru BK perlu undangan dari pengelola.</small>`:''}
+      <button class="button">${register?'Daftar dan masuk':'Masuk ke dasbor'} ${icon('MoveRight')}</button>
+      ${register?btn('apply','Daftarkan sekolahmu','School','inline'):link('daftar','Belum punya akun? Daftar sekarang','','inline')}
+      ${btn('help','Butuh bantuan segera?','Phone','inline')}
+    </form></main></div>`
 }
-actions.login=id=>{
-  const [,person,sym]=roles[id]
-  const account=accounts.find(a=>a.role===id&&a.name===person)
-  if(account?.active===false||(!schools[0].active&&id!=='admin')) return dialog('Akses demo dinonaktifkan',`<p>Aktifkan kembali sekolah atau akun melalui Administrator, atau muat ulang untuk mereset demo.</p>${btn('close','Kembali')}`)
-  dialog('Masuk sebagai '+roles[id][0],`<div class="identity"><span class="tile">${icon(sym,28)}</span><div><b>${person}</b><small>${id==='admin'?'Pengelola SIGAP':esc(schools[0].name)}</small></div></div><p>Ini akun simulasi. Saat berganti peran, percakapan dan draf pribadi dihapus. Laporan latihan tetap ada hingga tab dimuat ulang.</p>${btn('enter','Masuk ke dasbor','UserRound','button wide',id)}`)
+function plans(){
+  const benefits=items=>`<ul>${items.map(t=>`<li>${icon('CircleCheck',19)}${t}</li>`).join('')}</ul>`
+  return `<section id="paket" class="wrap space pricing"><div class="eyebrow">Pilihan akses</div><h2>Satu sekolah, satu paket.</h2>
+    <div class="halves"><article class="panel stack"><span class="pill">${icon('Heart')} Gratis</span><h3>Mulai tanpa biaya</h3>
+    ${benefits(['Berani Lapor dan pendampingan BK di sekolah terhubung','Mental Mapping dengan token Guru BK','E-modul, video, dan konsultasi keluarga','Satu percakapan aktif dengan Sigi, hingga 100 pesan','Tampilan Sigi otomatis atau klasik'])}
+    ${state.user?link(state.role,'Buka dasbor'):link('daftar','Daftar gratis','','button outline')}
+    ${btn('apply','Daftar sekolah gratis','School','inline','free')}</article>
+    <article class="panel stack premium"><span class="pill">${icon('Crown')} Premium · Berbayar</span><h3>Lanjutkan cerita kapan saja</h3>
+    ${benefits(['Semua manfaat Gratis','Buka dan lanjutkan hingga 20 percakapan terakhir per akun','Hingga 100 pesan terbaru per percakapan','Tiga pilihan tambahan untuk tampilan Sigi','Akses Premium untuk seluruh akun yang terhubung ke sekolah'])}
+    ${state.role==='bk'?premium()?link('bk','Premium sudah aktif','Crown'):btn('upgrade','Ajukan Premium untuk sekolah','Crown'):btn('apply','Ajukan langganan sekolah','Crown','button','premium')}
+    <small>Harga sesuai penawaran sekolah. Pengelola mengaktifkan paket setelah verifikasi.</small></article></div>
+  </section>`
 }
-actions.enter=id=>{setRole(id); go(id)}
-
-
-const nicknames=['Adit','Aulia','Raka','Dina','Satria','Tara']
-actions.register=()=>{
-  if(state.reports.some(r=>!r.demo)||state.checks.length||state.notes.length||state.quiz||state.draft||state.chats.length)
-    return dialog('Sesi sedang berjalan',`<p>Profil siswa sudah dipakai. Akhiri sesi untuk membuat profil baru. Semua data latihan di tab ini akan dihapus saat sesi diakhiri.</p><div class="row">${btn('close','Kembali','','button soft')}${btn('reset','Akhiri sesi')}</div>`)
-  if(!accounts[1].active||!schools[0].active)return notify('Akses siswa demo sedang nonaktif.')
-  dialog('Buat profil siswa demo',`<form class="stack" data-form="register"><p>Pilih nama rekaan untuk akun siswa di ${esc(schools[0].name)}. Profil berlaku selama sesi di tab ini.</p><label>Nama panggilan<select name="nickname">${options(nicknames,roles.siswa[1])}</select></label><button class="button">Buat dan masuk</button></form>`)
+function partners(){
+  return `<section id="mitra" class="learn-band"><div class="wrap stack">
+    <div class="spread"><div><div class="eyebrow">Sekolah mitra</div><h2>Bersama SIGAP</h2></div>${btn('apply','Bergabung sebagai mitra','School')}</div>
+    ${state.partners.length?`<div class="thirds">${state.partners.map(s=>`<article class="panel identity">${icon('School',30)}<div><b>${esc(s.name)}</b><small>${esc(s.city)} · Premium</small></div></article>`).join('')}</div>`:notice('Belum ada sekolah berlangganan yang memilih untuk tampil di sini.','School')}
+  </div></section>`
 }
-forms.register=data=>{
-  const name=data.get('nickname')
-  if(!nicknames.includes(name))return
-  accounts[1].name=roles.siswa[1]=name
-  ownReports().forEach(r=>r.name=name)
-  actions.enter('siswa')
+actions.apply=plan=>dialog('Pendaftaran sekolah',`<form class="stack" data-form="apply">
+  <label>Nama sekolah<input name="name" required maxlength="100"></label>
+  <label>Kota atau kabupaten<input name="city" required maxlength="80"></label>
+  <label>Penanggung jawab<input name="contact" required maxlength="80"></label>
+  <label>Email resmi sekolah<input type="email" name="email" required maxlength="160"></label>
+  <label>Paket<select name="plan"><option value="free">Gratis</option><option value="premium" ${plan==='free'?'':'selected'}>Premium · Berbayar</option></select></label>
+  <label class="choice"><input type="checkbox" name="listed">Izinkan nama sekolah dan kota tampil di daftar mitra saat Premium aktif.</label>
+  <small>Pengajuan diperiksa oleh pengelola SIGAP. Tidak ada penagihan otomatis.</small>
+  <button class="button">Kirim pengajuan</button></form>`)
+forms.apply=async data=>{
+  await api('apply',{...Object.fromEntries(data),listed:data.has('listed')})
+  dialog('Pengajuan diterima',`<p>Pengelola SIGAP akan memeriksa informasi sekolah sebelum mengaktifkan akses. Undangan Guru BK diberikan melalui kontak sekolah yang terverifikasi.</p>${btn('close','Mengerti')}`)
 }
-
+actions.upgrade=()=>dialog('Ajukan Premium',`<p>Pengelola akan meninjau permintaan untuk ${esc(state.user.schoolName)} dan menghubungi penanggung jawab sekolah. Tidak ada penagihan otomatis.</p>${btn('requestPremium','Kirim permintaan','Crown')}`)
+actions.requestPremium=async()=>{
+  await api('upgrade',{})
+  dialog('Permintaan tercatat',`<p>Paket sekolah tetap Gratis sampai pengelola mengonfirmasi langganan.</p>${btn('close','Mengerti')}`)
+}

@@ -1,7 +1,7 @@
 'use strict'
 // Conversation nodes are local. Only an explicit review in the report wizard creates a case.
 const safeOptions=[['Ya, aku aman','safe','CircleCheck'],['Tidak, aku terancam','danger','TriangleAlert'],['Aku tidak yakin','danger','CircleHelp']]
-const careOptions=[['Cara bicara dengan guru','talk','MessagesSquare'],['Coba buat laporan','lapor','Megaphone'],['Aku ingin lanjut cerita','story','Heart'],['Kembali ke pilihan awal','start','RotateCcw']]
+const careOptions=[['Cara bicara dengan guru','talk','MessagesSquare'],['Berani Lapor','lapor','Megaphone'],['Aku ingin lanjut cerita','story','Heart'],['Kembali ke pilihan awal','start','RotateCcw']]
 const flows={
   start:['Hai! Aku Sigi, teman virtual SIGAP. 💜\nApa yang bisa kubantu hari ini?',[
     ['Aku mengalami perundungan','self','UsersRound'],['Aku melihat perundungan','witness','Eye'],
@@ -10,16 +10,16 @@ const flows={
   self:['Terima kasih sudah berani cerita. Kamu tidak pantas diperlakukan seperti itu. Apakah kamu aman sekarang?',safeOptions],
   witness:['Terima kasih sudah peduli. Apakah kamu dan temanmu berada di tempat yang aman sekarang?',safeOptions],
   reflect:['Mau melihat kembali tindakanmu adalah langkah awal yang baik. Hentikan dulu tindakan yang bisa menyakiti temanmu. Apakah semua orang aman sekarang?',safeOptions],
-  story:['Kamu boleh cerita sedikit saja. Gunakan contoh rekaan tanpa nama atau alamat asli. Sebelum lanjut, apakah kamu aman sekarang?',safeOptions],
+  story:['Kamu boleh cerita sedikit saja. Hindari nama dan alamat asli. Sebelum lanjut, apakah kamu aman sekarang?',safeOptions],
   danger:['Utamakan keselamatanmu. Jika bisa, segera pindah ke tempat aman dan temui guru atau orang dewasa tepercaya. Jangan menghadapi siapa pun sendirian. Sigi tidak bisa memanggil bantuan. Jangan tunggu balasan di sini.',[
     ['Lihat bantuan segera','help','Phone'],['Cara meminta bantuan','talk','HandHelping'],['Sekarang aku sudah aman','safe','ShieldCheck']]],
   selfNext:['Kamu bisa memilih hal yang paling mengganggumu. Tidak perlu menceritakan detail yang membuatmu tidak nyaman.',[
     ['Ejekan atau julukan','verbal','MessageCircle'],['Pukulan atau dorongan','physical','Shield'],['Dikucilkan','social','UsersRound'],['Pesan atau unggahan','digital','MonitorCheck'],['Aku belum siap cerita','pause','Heart']]],
   witnessNext:['Jangan ikut menertawakan atau meneruskan pesan. Kalau situasinya aman, dekati temanmu secara pribadi. Kamu ingin mencoba langkah yang mana?',[
-    ['Contoh kalimat untuk teman','friend','MessageCircle'],['Ajak bicara Guru BK','talk','HandHeart'],['Coba lapor sebagai saksi','lapor','Megaphone']]],
+    ['Cara menyapa teman','friend','MessageCircle'],['Ajak bicara Guru BK','talk','HandHeart'],['Berani Lapor sebagai saksi','lapor','Megaphone']]],
   reflectNext:['Berhentilah menyebarkan ejekan dan beri temanmu ruang. Bicarakan dengan guru cara memperbaiki dampaknya. Temanmu boleh memilih untuk tidak bertemu atau memaafkanmu.',[
     ['Bagaimana meminta maaf?','sorry','Heart'],['Bicara dengan Guru BK','talk','MessageCircle'],['Belajar lebih lanjut','belajar','BookOpen']]],
-  storyNext:['Aku siap mendengarkan. Coba tulis satu kalimat tentang hal yang paling kamu pikirkan. Aku hanya bisa mengenali beberapa kata kunci.',[['Aku ingin dibantu memilih langkah','support','HandHeart'],['Cukup dulu','pause','Heart']]],
+  storyNext:['Aku siap mendengarkan. Coba tulis satu kalimat tentang hal yang paling kamu pikirkan. Aku bisa salah memahami maksudmu.',[['Aku ingin dibantu memilih langkah','support','HandHeart'],['Cukup dulu','pause','Heart']]],
   friend:['Coba katakan, “Aku lihat kejadian tadi. Kamu mau ditemani? Kalau kamu ingin bicara dengan guru, aku bisa ikut.” Dengarkan pilihannya dan jaga ceritanya.',careOptions],
   sorry:['Jika temanmu bersedia mendengar, sebutkan tindakanmu dan apa yang akan kamu ubah. Misalnya, “Aku minta maaf sudah mengejekmu. Aku akan berhenti memakai julukan itu.” Jangan menuntut jawaban.',[['Minta bantuan guru','talk','HandHeart'],['Kembali ke awal','start','RotateCcw']]],
   verbal:['Panggilan yang menyakitkan bisa membuat sekolah terasa berat. Jika aman, kamu boleh bilang, “Aku tidak suka dipanggil begitu.” Kamu juga boleh langsung meminta guru menemanimu.',careOptions],
@@ -32,8 +32,8 @@ const flows={
   clarify:['Aku belum memahami maksudmu. Kamu bisa pilih jawaban yang paling dekat. Kalau ada bahaya, cari orang dewasa tepercaya sekarang.',safeOptions],
   family:['Halo, saya Sigi. Apa yang ingin Anda bahas hari ini?',[
     ['Anak saya bercerita','familyCare','HandHeart'],['Anak saya menyakiti teman','familyAct','UsersRound'],['Saya ingin berkonsultasi','konsultasi','MessagesSquare'],['Ada ancaman sekarang','danger','TriangleAlert']]],
-  familyCare:['Dengarkan dengan tenang, terima kasih atas ceritanya, lalu tanyakan apa yang membuatnya merasa aman. Libatkan anak saat membahas langkah bersama pihak sekolah.',[['Panduan orang tua','parenting','BookHeart'],['Simulasi konsultasi','konsultasi','MessagesSquare'],['Kembali','family','RotateCcw']]],
-  familyAct:['Bantu anak menghentikan tindakannya dan memahami dampaknya. Ajak guru merencanakan perubahan yang bisa dipantau, tanpa memaksakan pertemuan.',[['Panduan orang tua','parenting','BookHeart'],['Simulasi konsultasi','konsultasi','MessagesSquare'],['Kembali','family','RotateCcw']]]
+  familyCare:['Dengarkan dengan tenang, terima kasih atas ceritanya, lalu tanyakan apa yang membuatnya merasa aman. Libatkan anak saat membahas langkah bersama pihak sekolah.',[['Panduan orang tua','parenting','BookHeart'],['Ajukan konsultasi','konsultasi','MessagesSquare'],['Kembali','family','RotateCcw']]],
+  familyAct:['Bantu anak menghentikan tindakannya dan memahami dampaknya. Ajak guru merencanakan perubahan yang bisa dipantau, tanpa memaksakan pertemuan.',[['Panduan orang tua','parenting','BookHeart'],['Ajukan konsultasi','konsultasi','MessagesSquare'],['Kembali','family','RotateCcw']]]
 }
 const startNode=()=>state.role==='keluarga'?'family':'start'
 function interpret(message){
@@ -44,59 +44,177 @@ function interpret(message){
     if(/^(tidak|enggak|gak|ga|nggak|belum|ragu)|yakin\?|kurang yakin/.test(t))return 'danger'
     return /^(ya|iya|aman|aku aman|saya aman|sudah aman|aku sudah aman)\b/.test(t)?'safe':'clarify'
   }
-  if(/melihat|saksi|temanku di/.test(t))return 'witness'
+  if(/melihat|saksi|temanku di|aku lihat|ngeliat|temenku di/.test(t))return 'witness'
   if(/aku (pernah )?(mengejek|merundung|memukul)/.test(t))return 'reflect'
   if(/apa itu|apa artinya|pengertian/.test(t))return 'learn'
-  if(!state.safe)return /diejek|dipukul|dirundung|dibully|dikucilkan/.test(t)?'self':'story'
+  if(!state.safe)return /diejek|dipukul|dirundung|dibully|dikucilkan/.test(t)?'self':classify(t)
   if(/ejek|julukan|hina/.test(t))return 'verbal'
   if(/pukul|tendang|dorong/.test(t))return 'physical'
   if(/kucil|jauhi/.test(t))return 'social'
   if(/grup|online|chat|video/.test(t))return 'digital'
   return 'support'
 }
-function reply(next,text){
-  if(next==='help'||next==='talk')return actions[next]()
-  if(!flows[next]&&next!=='safe')return go(next)
-  if(['self','witness','reflect','story'].includes(next)){state.path=next;state.safe=false}
-  if(next==='danger'||next==='start')state.safe=false
-  if(next==='safe'){
-    state.safe=true
-    next=state.role==='keluarga'?'family':(state.path||'story')+'Next'
+// Small local nearest-neighbor intent model. No text is sent to an external model.
+// Safety checks above take precedence. Low-confidence matches ask the user to choose.
+const examples={
+  witness:['aku lihat temanku di bully','teman saya sering diganggu','ada anak lain dipukuli di kelas','teman aku jadi korban','temen aku dibully','aku menyaksikan perundungan','kawan saya dikucilkan'],
+  self:['saya jadi korban','aku diganggu terus','mereka mengejek saya','mereka memanggilku dengan nama jelek','aku nggak diajak main','mereka mengucilkan aku','saya kena bully'],
+  reflect:['aku pernah membully teman','aku ikut menertawakan teman','aku yang membully','saya merundung teman saya','aku menyakiti teman','aku sering ngeledek'],
+  learn:['ingin belajar tentang bullying','cara mencegah perundungan','jelaskan arti bullying','apa itu perundungan','apa ciri bullying']
+}
+const words=s=>new Set(s.toLowerCase().match(/[a-z]+/g)?.filter(w=>!['dan','di','yang','dengan'].includes(w)))
+const corpus=Object.entries(examples).flatMap(([category,phrases])=>phrases.map(s=>({category,tokens:words(s)})))
+const weights=new Map()
+for(const {tokens} of corpus)for(const word of tokens)weights.set(word,1+(weights.get(word)||0))
+const weight=word=>Math.log(1+corpus.length/(weights.get(word)||1))**2
+const norm=tokens=>Math.sqrt([...tokens].reduce((n,w)=>n+weight(w),0))
+function classify(text){
+  const input=words(text)
+  let best=0.57, result='story'
+  for(const {category,tokens} of corpus){
+    const common=[...tokens].filter(t=>input.has(t))
+    if(common.length<2)continue
+    const score=common.reduce((n,w)=>n+weight(w),0)/(norm(tokens)*norm(input))
+    if(score>best){best=score;result=category}
   }
-  state.step=next
-  qs(".chat-title .sigi")?.toggleAttribute("hidden",next==="danger")
-  state.chats.push([text,hour(),true],[flows[next][0],hour(),false])
-  qs('.conversation').innerHTML=chatBody()
-  focusLatest()
+  return result
+}
+function resetChat(){
+  Object.assign(state,{chats:[],step:startNode(),path:null,safe:false,thread:null,replace:null})
+}
+async function restoreChat(id=state.threads?.[0]?.id){
+  if(!id)return resetChat()
+  const data=await api('thread',{id})
+  Object.assign(state,{chats:data.chats,step:Object.hasOwn(flows,data.step)?data.step:startNode(),
+    path:data.path,safe:data.safe,thread:{id,updated:data.updated},replace:null})
+}
+async function persistChat(){
+  const {step,chats,safe,path,thread,replace}=state
+  const saved=await api('chat',{...thread,step,chats,safe,path,replace})
+  state.thread=saved
+  state.replace=null
+  if(premium())state.threads=[saved,...state.threads.filter(c=>c.id!==saved.id)].slice(0,20)
+  else state.threads=[saved]
 }
 function focusLatest(){
   const log=qs('.conversation')
   if(log)log.scrollTop=log.scrollHeight
 }
+function outfit(){
+  if(state.step==='danger')return 'classic'
+  if(state.skin==='classic'||premium()&&state.skin!=='auto')return state.skin
+  if(state.step==='learn'||state.path==='reflect')return 'mint'
+  if(state.path==='witness')return 'ocean'
+  if(state.safe&&state.path==='self')return 'sunset'
+  return 'classic'
+}
+function paintChat(){
+  const log=qs('.conversation')
+  if(!log)return
+  log.innerHTML=chatBody()
+  qs('.chat-layout').dataset.skin=outfit()
+  qs('.chat-title .sigi')?.toggleAttribute('hidden',state.step==='danger')
+  focusLatest()
+}
+async function reply(next,text){
+  if(next==='help'||next==='talk')return actions[next]()
+  if(next==='lapor')return actions.reportAs(state.path)
+  if(!state.user&&next==='belajar')return go('edukasi')
+  if(!Object.hasOwn(flows,next)&&next!=='safe')return go(next)
+  if(state.saving)return notify('Tunggu sebentar, pesan sedang disimpan.')
+  if(['self','witness','reflect','story'].includes(next)){state.path=next;state.safe=false}
+  if(['start','family','learn'].includes(next)){state.path=null;state.safe=false}
+  if(next==='danger')state.safe=false
+  if(next==='safe'){
+    state.safe=true
+    next=state.role==='keluarga'?'family':(state.path||'story')+'Next'
+  }
+  state.step=next
+  state.chats.push([text,hour(),true],[flows[next][0],hour(),false])
+  state.chats=state.chats.slice(-100)
+  paintChat()
+  if(!state.user)return
+  state.saving=true
+  try{await persistChat()}
+  catch(e){state.unsaved=true;paintChat();throw e}
+  finally{state.saving=false}
+  if(state.unsaved){state.unsaved=false;paintChat()}
+}
 function chatBody(){
+  const category={self:'Mengalami',witness:'Saksi',reflect:'Refleksi tindakan',story:'Bercerita'}[state.path]
+  const recommend=state.safe&&['witness','self'].includes(state.path)
+  const suggested={learn:2,reflectNext:0,sorry:0,digital:2,storyNext:1,pause:1}[state.step]
   return state.chats.map(([msg,time,mine])=>`<div class="message ${mine?'mine':''}">${mine?icon('CircleUserRound',32):state.step==='danger'?icon('Shield',32):avatar}<div><div class="bubble">${esc(msg)}</div><small>${esc(time)}</small></div></div>`).join('')+
-    `<div class="replies ${state.step==='start'?'opening':''}">${flows[state.step][1].map(([label,,symbol],i)=>btn('answer',label,symbol,'choice',i)).join('')}</div>`
+    `${state.unsaved?notice('Pesan belum tersimpan. '+btn('retryChat','Coba lagi','','inline'),'Info','warn'):''}
+    <div class="replies ${state.step==='start'?'opening':''}">
+    ${category&&state.step!=='danger'?`<div class="chat-context"><span class="pill">${category}</span>${btn('changePath','Ubah pilihan','','inline')}</div>`:''}
+    ${recommend?btn('reportAs',state.path==='witness'?'Berani Lapor sebagai saksi':'Berani Lapor','Megaphone','button',state.path):''}
+    ${suggested!=null&&!modules[suggested].hidden?btn('read','E-modul · '+modules[suggested].title,'BookOpen','choice',suggested):''}
+    ${flows[state.step][1].map(([label,dest,symbol],i)=>dest==='lapor'&&recommend?'':btn('answer',label,symbol,'choice',i)).join('')}</div>`
 }
 function chatView(){
   if(!state.chats.length){
     state.step=startNode()
     state.chats.push([flows[state.step][0],hour(),false])
   }
-  return `<section class="chat-layout"><div class="chat-title">${heading('Chatbot Sigi','Teman virtual dengan jawaban terpandu. Gunakan cerita rekaan.')}${state.step!=='danger'?sigi():''}</div>
+  const guest=!state.user
+  return `<section class="chat-layout" data-skin="${outfit()}">
+    <div class="chat-title">${heading('SIGI Chat',guest?'Chat tamu hanya di tab ini. Hindari informasi pribadi.':'Jawaban terpandu · Chat disimpan di akunmu.')}
+    ${guest?btn('closeGuest','Tutup SIGI Chat','X','icon-only'):state.step!=='danger'?sigi():''}</div>
     <article class="chat panel">
-      <header class="spread">${btn('help','Bantuan segera','Phone','inline') }${btn('restart','Mulai ulang','RotateCcw','inline')}</header>
+      <header class="spread">${btn('help','Bantuan segera','Phone','inline')}<div class="row">
+      ${btn('skin','Tampilan Sigi','Smile','icon-only')}
+      ${btn('history','Riwayat','Crown','inline gold')}
+      ${btn('restart','Chat baru','Plus','inline')}</div></header>
       <div class="conversation" role="log" aria-label="Percakapan dengan Sigi" tabindex="0">${chatBody()}</div>
       <form data-form="chat" class="composer">${btn('privacy','Privasi percakapan','LockKeyhole','icon-only')}<input aria-label="Pesan untuk Sigi" name="text" placeholder="Ketik pesanmu di sini…" autocomplete="off" maxlength="600" required><button class="button" aria-label="Kirim pesan">${icon('SendHorizontal')}</button></form>
     </article></section>`
 }
-actions.answer=i=>{const [text,next]=flows[state.step][1][i];reply(next,text)}
+actions.answer=i=>{
+  const [text,next]=flows[state.step][1][i]
+  return reply(next,text)
+}
+actions.changePath=()=>reply('start','Aku mau mengubah pilihan.')
+actions.retryChat=async()=>{await persistChat();state.unsaved=false;paintChat()}
 forms.chat=(data,form)=>{
   const text=data.get('text').trim()
   if(!text)return
+  if(state.saving)return notify('Pesan sebelumnya sedang disimpan. Kirim lagi sebentar lagi.')
   form.reset()
-  reply(interpret(text),text)
   qs('[name="text"]').focus()
+  return reply(interpret(text),text)
 }
-function resetChat(){state.chats=[];state.step=startNode();state.safe=false;state.path=null}
-actions.restart=()=>dialog('Mulai percakapan baru?',`<p>Pesan di percakapan ini akan dihapus dari tab.</p><div class="row">${btn('close','Batal','','button soft')}${btn('eraseChat','Hapus dan mulai ulang')}</div>`)
-actions.eraseChat=()=>{resetChat();render()}
+actions.restart=()=>{
+  if(state.saving)return notify('Pesan sedang disimpan.')
+  const hint=!state.user?'Pesan tamu sebelumnya akan dihapus.':premium()?'Kamu bisa membuka obrolan sebelumnya lewat Riwayat.':'Pesan pertama di chat baru akan menggantikan obrolan sebelumnya.'
+  dialog('Mulai chat baru?',`<p>${hint}</p><div class="row">${btn('close','Batal','','button soft')}${btn('fresh','Mulai chat baru','Plus')}</div>`)
+}
+actions.fresh=()=>{
+  resetChat();state.unsaved=false;state.replace=state.threads?.[0]?.id
+  render()
+}
+actions.history=()=>{
+  if(!state.user)return dialog('Simpan percakapan',`<p>Masuk untuk menyimpan percakapan berikutnya. Pesan tamu tetap di tab ini.</p>${link('masuk','Masuk ke SIGAP')}`)
+  const threads=state.threads||[]
+  dialog('Riwayat SIGI Chat',`<div class="stack">
+    ${threads.map((c,i)=>`<div class="thread"><button data-action="resume" data-value="${c.id}" class="choice ${state.thread?.id===c.id?'selected':''}">${icon('MessageCircle')}<div>Percakapan ${threads.length-i}<small>${new Date(c.updated).toLocaleString('id-ID')}</small></div></button>
+    ${btn('removeChat','Hapus obrolan','Trash2','icon-only',c.id)}</div>`).join('')||empty('Belum ada percakapan tersimpan.')}
+    ${premium()?'<small>Hingga 20 obrolan terakhir. Pilih satu untuk melanjutkan.</small>':`<div class="notice">${icon('Crown')}<div>Gratis menyimpan satu chat aktif. Buka hingga 20 obrolan dengan Premium.<br>${link('paket','Lihat paket sekolah','MoveRight','inline')}</div></div>`}
+    ${btn('restart','Chat baru','Plus')}</div>`)
+}
+actions.resume=async id=>{await restoreChat(id);state.unsaved=false;render()}
+actions.removeChat=id=>dialog('Hapus percakapan?',`<p>Pesan dalam obrolan ini akan dihapus dari server.</p><div class="row">${btn('close','Batal','','button soft')}${btn('deleteChat','Hapus percakapan','Trash2','button urgent',id)}</div>`)
+actions.deleteChat=async id=>{
+  await api('delete-chat',{id})
+  await refresh()
+  if(id===state.thread?.id)await restoreChat()
+  render()
+}
+actions.skin=()=>dialog('Tampilan Sigi',`<p>Pilih Otomatis agar warna Sigi mengikuti situasi percakapanmu.</p><div class="skin-list">
+  ${Object.entries({auto:'Otomatis',classic:'Klasik',mint:'Daun',sunset:'Senja',ocean:'Laut'}).map(([id,title],i)=>`<button class="choice ${state.skin===id?'selected':''}" data-action="chooseSkin" data-value="${id}" data-skin="${id}">${avatar}${title}${i>1?icon('Crown',17):''}</button>`).join('')}</div>`)
+actions.chooseSkin=async skin=>{
+  if(!premium()&&!['classic','auto'].includes(skin))return dialog('Tampilan Premium',`<p>Pilih warna Sigi favoritmu di semua percakapan dengan Premium sekolah.</p>${link('paket','Jelajahi Premium','Crown')}`)
+  if(state.user)await api('skin',{skin})
+  state.skin=skin
+  modal.close();paintChat()
+}
