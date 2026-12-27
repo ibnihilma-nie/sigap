@@ -27,9 +27,20 @@ function youtube(input) {
   return 'https://www.youtube.com/watch?v=' + video
 }
 
-function attachment(input, pdfOnly = false) {
+async function attachment(store, owner, input, pdfOnly = false) {
   if (!input) return { bytes: null, mime: null }
-  const bytes = Buffer.from(str(input, 7000000), 'base64')
+  let bytes
+  if (typeof input === 'object') {
+    const row = await store.get(
+      'DELETE FROM upload_parts WHERE id=? AND owner=? AND kind=? AND expires>? RETURNING part',
+      str(input.ticket, 40),
+      owner,
+      pdfOnly ? 'pdf' : 'evidence',
+      Date.now()
+    )
+    check(row, 'Unggahan tidak tersedia. Silakan unggah ulang.')
+    bytes = Buffer.concat([Buffer.from(row.part), Buffer.from(str(input.rest, 3600000), 'base64')])
+  } else bytes = Buffer.from(str(input, 7000000), 'base64')
   check(bytes.length <= 5242880, 'Ukuran berkas maksimal 5 MB.')
   const pdf = bytes.subarray(0, 5).toString() === '%PDF-' && bytes.subarray(-1024).includes('%%EOF')
   const signature = bytes.subarray(0, 8).toString('hex')
@@ -48,12 +59,12 @@ const clock = (t) => {
   return t
 }
 const statuses = ['Diterima', 'Ditinjau', 'Dalam pendampingan', 'Selesai']
-function api(store, op, b, u) {
+async function api(store, op, b, u) {
   const { get, run, findSchool } = store
   if (op === 'apply') {
     const email = str(b.email, 160).toLowerCase()
     check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), 'Email sekolah tidak valid.')
-    run(
+    await run(
       'INSERT INTO schools(name,city,email,contact,listed,requested) VALUES(?,?,?,?,?,?)',
       str(b.name, 100),
       str(b.city, 80),
@@ -70,26 +81,49 @@ function api(store, op, b, u) {
   const teacher = () => access(role === 'bk' && school)
   const student = () => access(role === 'siswa' && school)
   const canChat = () => access(['siswa', 'keluarga'].includes(role))
+  // Serialize mutations of an account, plus shared school settings that use read-modify-write.
+  if (store.postgres) {
+    await get('SELECT pg_advisory_xact_lock(1,?)', id)
+    if (school && ['review', 'schedule'].includes(op)) await get('SELECT pg_advisory_xact_lock(2,?)', school)
+  }
   const premium = u.plan === 'premium'
   switch (op) {
+    case 'upload-part': {
+      const kind = oneOf(b.kind, ['pdf', 'evidence'])
+      if (kind === 'pdf') teacher()
+      else student()
+      const part = Buffer.from(str(b.part, 3600000), 'base64')
+      check(part.length === 2621440, 'Potongan berkas tidak valid.')
+      const ticket = code(20)
+      await run('DELETE FROM upload_parts WHERE expires<=?', Date.now())
+      await run(
+        'INSERT INTO upload_parts(id,owner,kind,expires,part) VALUES(?,?,?,?,?) ON CONFLICT(owner,kind) DO UPDATE SET id=excluded.id,expires=excluded.expires,part=excluded.part',
+        ticket,
+        id,
+        kind,
+        Date.now() + 600000,
+        part
+      )
+      return { ticket }
+    }
     case 'upgrade':
       teacher()
-      run("UPDATE schools SET requested='premium' WHERE id=? AND plan='free'", school)
+      await run("UPDATE schools SET requested='premium' WHERE id=? AND plan='free'", school)
       break
     case 'school': {
       admin()
-      const s = get('SELECT * FROM schools WHERE id=?', Number(b.id))
+      const s = await get('SELECT * FROM schools WHERE id=?', Number(b.id))
       check(s)
       if (b.action === 'invite') {
         access(s.status === 'active')
-        run('UPDATE schools SET invite=? WHERE id=?', code(), s.id)
+        await run('UPDATE schools SET invite=? WHERE id=?', code(), s.id)
       } else if (b.action === 'disable') {
-        run("UPDATE schools SET status='disabled',invite=NULL WHERE id=?", s.id)
-        run('DELETE FROM sessions WHERE owner IN (SELECT id FROM users WHERE school=?)', s.id)
+        await run("UPDATE schools SET status='disabled',invite=NULL WHERE id=?", s.id)
+        await run('DELETE FROM sessions WHERE owner IN (SELECT id FROM users WHERE school=?)', s.id)
       } else {
         const plan = oneOf(b.action, ['free', 'premium'])
         check(b.confirm === true, 'Konfirmasi verifikasi sekolah terlebih dahulu.')
-        run(
+        await run(
           "UPDATE schools SET status='active',plan=?,requested=?,member=?,invite=? WHERE id=?",
           plan,
           plan,
@@ -104,13 +138,13 @@ function api(store, op, b, u) {
       admin()
       const target = Number(b.id)
       check(target !== id)
-      run("UPDATE users SET active=1-active WHERE id=? AND role!='admin'", target)
-      run('DELETE FROM sessions WHERE owner=?', target)
+      await run("UPDATE users SET active=1-active WHERE id=? AND role!='admin'", target)
+      await run('DELETE FROM sessions WHERE owner=?', target)
       break
     }
     case 'join':
       access(!school && ['siswa', 'keluarga'].includes(role))
-      run('UPDATE users SET school=? WHERE id=?', findSchool(b.code), id)
+      await run('UPDATE users SET school=? WHERE id=?', await findSchool(b.code), id)
       break
     case 'schedule': {
       teacher()
@@ -119,14 +153,14 @@ function api(store, op, b, u) {
         .filter((g) => Array.isArray(b.groups) && b.groups.includes(g.id))
         .map((g) => g.id)
       check(selected.length, 'Pilih setidaknya satu kelompok.')
-      const existing = get('SELECT id FROM schedules WHERE school=?', school)
+      const existing = await get('SELECT id FROM schedules WHERE school=?', school)
       check(
         !existing || existing.id === b.replace,
         'Jadwal berubah. Muat ulang sebelum mengganti jadwal.',
         409
       )
-      run(
-        'INSERT OR REPLACE INTO schedules VALUES(?,?,?,?,?,?)',
+      await run(
+        'INSERT INTO schedules VALUES(?,?,?,?,?,?) ON CONFLICT(school) DO UPDATE SET id=excluded.id,start=excluded.start,"end"=excluded."end",token=excluded.token,"groupsJson"=excluded."groupsJson"',
         code(),
         school,
         b.start,
@@ -140,9 +174,9 @@ function api(store, op, b, u) {
     case 'finish':
     case 'share': {
       student()
-      const s = get('SELECT * FROM schedules WHERE school=?', school)
+      const s = await get('SELECT * FROM schedules WHERE school=?', school)
       check(s && s.start <= day() && day() <= s.end, 'Tes belum dibuka atau sudah ditutup.')
-      const r = get('SELECT * FROM reflections WHERE owner=? AND schedule=?', id, s.id)
+      const r = await get('SELECT * FROM reflections WHERE owner=? AND schedule=?', id, s.id)
       if (op === 'unlock') {
         check(
           str(b.token, 24).toUpperCase() === s.token,
@@ -150,14 +184,20 @@ function api(store, op, b, u) {
           403
         )
         check(!r?.completed, 'Kamu sudah menyelesaikan tes ini.')
-        run('INSERT OR IGNORE INTO reflections(schedule,owner,school) VALUES(?,?,?)', s.id, id, school)
+        await run(
+          'INSERT INTO reflections(schedule,owner,school) VALUES(?,?,?) ON CONFLICT DO NOTHING',
+          s.id,
+          id,
+          school
+        )
         return { id: s.id, groups: groups.filter((g) => JSON.parse(s.groupsJson).includes(g.id)) }
       }
       access(r && s.id === b.id)
-      if (op === 'finish') run('UPDATE reflections SET completed=1 WHERE schedule=? AND owner=?', s.id, id)
+      if (op === 'finish')
+        await run('UPDATE reflections SET completed=1 WHERE schedule=? AND owner=?', s.id, id)
       else {
         access(r.completed && !r.summary && b.consent === true)
-        run(
+        await run(
           'UPDATE reflections SET summary=?,shared=? WHERE schedule=? AND owner=?',
           str(b.summary, 400),
           dateLabel(day()),
@@ -169,7 +209,7 @@ function api(store, op, b, u) {
     }
     case 'skin':
       canChat()
-      run(
+      await run(
         'UPDATE users SET skin=? WHERE id=?',
         oneOf(b.skin, premium ? ['auto', 'classic', 'mint', 'sunset', 'ocean'] : ['auto', 'classic']),
         id
@@ -179,14 +219,14 @@ function api(store, op, b, u) {
     case 'delete-chat':
     case 'chat': {
       canChat()
-      const old = b.id ? get('SELECT * FROM chats WHERE owner=? AND id=?', id, str(b.id, 32)) : null
+      const old = b.id ? await get('SELECT * FROM chats WHERE owner=? AND id=?', id, str(b.id, 32)) : null
       if (b.id) access(old)
       if (op === 'delete-chat') {
         access(old)
-        run('DELETE FROM chats WHERE id=? AND owner=?', old.id, id)
+        await run('DELETE FROM chats WHERE id=? AND owner=?', old.id, id)
         break
       }
-      const latest = get('SELECT id FROM chats WHERE owner=? ORDER BY updated DESC LIMIT 1', id)
+      const latest = await get('SELECT id FROM chats WHERE owner=? ORDER BY updated DESC LIMIT 1', id)
       if (old && !premium) access(old.id === latest?.id)
       if (op === 'thread') {
         access(old)
@@ -210,26 +250,32 @@ function api(store, op, b, u) {
       })
       const thread = old?.id || code()
       const updated = Date.now()
-      run('INSERT OR REPLACE INTO chats VALUES(?,?,?,?)', thread, id, updated, data)
+      await run(
+        'INSERT INTO chats VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET updated=excluded.updated,data=excluded.data WHERE chats.owner=excluded.owner',
+        thread,
+        id,
+        updated,
+        data
+      )
       if (premium)
-        run(
+        await run(
           'DELETE FROM chats WHERE owner=? AND id NOT IN (SELECT id FROM chats WHERE owner=? ORDER BY updated DESC LIMIT 20)',
           id,
           id
         )
-      else if (!old && latest) run('DELETE FROM chats WHERE id=? AND owner=?', latest.id, id)
+      else if (!old && latest) await run('DELETE FROM chats WHERE id=? AND owner=?', latest.id, id)
       return { id: thread, updated }
     }
     case 'material': {
       access(role === 'admin' || role === 'bk')
       if (b.pdf || b.url || b.seminar) teacher()
-      const { bytes } = attachment(b.pdf, true)
+      const { bytes } = await attachment(store, id, b.pdf, true)
       const url = b.url ? youtube(b.url) : ''
       const body = str(b.body || '', 1800, 0)
       const seminar = b.seminar ? date(b.seminar) : null
       if (seminar) check(seminar >= day(), 'Pilih tanggal mendatang.')
       check(bytes || url || body, 'Tambahkan PDF, video, atau isi materi.')
-      run(
+      await run(
         'INSERT INTO materials(id,school,title,body,url,pdf,seminar) VALUES(?,?,?,?,?,?,?)',
         code(),
         school,
@@ -247,13 +293,16 @@ function api(store, op, b, u) {
       if (/^base-[0-9]+$/.test(target)) {
         admin()
         const hidden = new Set(
-          JSON.parse(get("SELECT value FROM settings WHERE key='hidden'")?.value || '[]')
+          JSON.parse((await get("SELECT value FROM settings WHERE key='hidden'"))?.value || '[]')
         )
         if (hidden.has(target)) hidden.delete(target)
         else hidden.add(target)
-        run("INSERT OR REPLACE INTO settings VALUES('hidden',?)", JSON.stringify([...hidden]))
+        await run(
+          "INSERT INTO settings VALUES('hidden',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+          JSON.stringify([...hidden])
+        )
       } else {
-        run(
+        await run(
           "UPDATE materials SET hidden=1-hidden WHERE id=? AND (school=? OR ?='admin')",
           target,
           school,
@@ -265,25 +314,25 @@ function api(store, op, b, u) {
     case 'event': {
       const material = str(b.id, 32)
       access(
-        get(
+        await get(
           'SELECT id FROM materials WHERE id=? AND (school IS NULL OR school=?) AND hidden=0 AND seminar>=?',
           material,
           school,
           day()
         )
       )
-      if (b.cancel) run('DELETE FROM enrollments WHERE material=? AND owner=?', material, id)
-      else run('INSERT OR IGNORE INTO enrollments VALUES(?,?)', material, id)
+      if (b.cancel) await run('DELETE FROM enrollments WHERE material=? AND owner=?', material, id)
+      else await run('INSERT INTO enrollments VALUES(?,?) ON CONFLICT DO NOTHING', material, id)
       break
     }
     case 'report': {
       student()
       check(b.agree === true, 'Periksa dan setujui laporan terlebih dahulu.')
       check(
-        get("SELECT id FROM users WHERE role='bk' AND school=? AND active=1", school),
+        await get("SELECT id FROM users WHERE role='bk' AND school=? AND active=1", school),
         'Belum ada Guru BK aktif. Temui guru tepercaya secara langsung.'
       )
-      const { bytes, mime } = attachment(b.evidence)
+      const { bytes, mime } = await attachment(store, id, b.evidence)
       const data = {
         role: oneOf(b.role, ['Aku mengalaminya', 'Aku menyaksikannya', 'Aku terlibat dan ingin memperbaiki']),
         type: oneOf(b.type, ['Verbal', 'Fisik', 'Sosial', 'Digital', 'Lainnya / belum yakin']),
@@ -298,12 +347,20 @@ function api(store, op, b, u) {
       }
       check(data.day <= day())
       const report = 'SL-' + code(5)
-      run('INSERT INTO reports VALUES(?,?,?,?,?,?)', report, id, school, JSON.stringify(data), bytes, mime)
+      await run(
+        'INSERT INTO reports(id,owner,school,data,file,mime) VALUES(?,?,?,?,?,?)',
+        report,
+        id,
+        school,
+        JSON.stringify(data),
+        bytes,
+        mime
+      )
       return { id: report }
     }
     case 'review': {
       teacher()
-      const row = get('SELECT data FROM reports WHERE school=? AND id=?', school, str(b.id, 32))
+      const row = await get('SELECT data FROM reports WHERE school=? AND id=?', school, str(b.id, 32))
       access(row)
       const r = JSON.parse(row.data)
       r.status = oneOf(b.status, statuses)
@@ -323,13 +380,13 @@ function api(store, op, b, u) {
         status: r.status,
         note: notes.filter(Boolean).join(' ') || 'Status diperbarui oleh Guru BK.'
       })
-      run('UPDATE reports SET data=? WHERE id=?', JSON.stringify(r), b.id)
+      await run('UPDATE reports SET data=? WHERE id=?', JSON.stringify(r), b.id)
       break
     }
     case 'consult':
       access(role === 'keluarga' && school)
       check(date(b.date) >= day(), 'Periksa tanggal konsultasi.')
-      run(
+      await run(
         'INSERT INTO consultations(id,school,owner,topic,date,time) VALUES(?,?,?,?,?,?)',
         code(),
         school,
@@ -341,11 +398,11 @@ function api(store, op, b, u) {
       break
     case 'confirm':
       teacher()
-      run('UPDATE consultations SET confirmed=1 WHERE id=? AND school=?', str(b.id, 32), school)
+      await run('UPDATE consultations SET confirmed=1 WHERE id=? AND school=?', str(b.id, 32), school)
       break
     case 'cancel':
       access(role === 'keluarga')
-      run('DELETE FROM consultations WHERE id=? AND owner=?', str(b.id, 32), id)
+      await run('DELETE FROM consultations WHERE id=? AND owner=?', str(b.id, 32), id)
       break
     default:
       check(false, 'Halaman tidak ditemukan.', 404)

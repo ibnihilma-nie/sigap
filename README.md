@@ -2,12 +2,49 @@
 
 SIGAP menghubungkan siswa, Guru BK, keluarga, dan pengelola sekolah. Siswa bisa menggunakan SIGI Chat, Berani Lapor, dan Mental Mapping. Laporan hanya dikirim setelah siswa meninjau dan mengonfirmasinya.
 
-## Menjalankan SIGAP
+## Menayangkan SIGAP di Vercel
 
-Gunakan **Node.js 24** dengan SQLite bawaan. Jalankan dari folder proyek. Aplikasi membutuhkan server Node dan penyimpanan persisten. Membuka `index.html` atau memakai GitHub Pages saja tidak menjalankan API.
+Pilih proyek Vercel yang mengelola domain SIGAP, lalu hubungkan [Supabase di Vercel Marketplace](https://vercel.com/marketplace/supabase) untuk lingkungan **Production**. Gunakan satu proyek Supabase khusus SIGAP. Jika sudah ada, gunakan proyek tersebut. Pakai nama variabel bawaan tanpa awalan khusus. Jangan bagikan kunci lewat chat, repositori, atau kode browser.
+
+1. Pastikan direktori utama Vercel adalah akar repositori. `vercel.json` sudah mengatur build, folder situs `dist`, dan rute `/api/*` menuju `api/sigap.js`. Gunakan Node.js 24.
+2. Di **Settings → Environment Variables**, periksa keberadaan nama variabel di bawah. Tidak perlu menyalin isinya jika sinkronisasi Marketplace sudah aktif. Gunakan proyek terpisah untuk Preview jika melakukan uji coba.
+3. Tambahkan `SIGAP_ADMIN_PASSWORD` sebagai rahasia Production yang unik dan panjang, minimal 10 karakter. Variabel ini membuat akun `admin` saat API pertama kali diakses. Tanpanya siswa tetap bisa mendaftar, tetapi belum ada pengelola awal.
+4. Buka **Deployments** dan pilih **Redeploy** pada versi terbaru dari `main`. Setelah status Ready, buka `/api/state` di domain SIGAP. Respons JSON berisi `user`, `partners`, dan `today` berarti database merespons. Coba daftar satu akun uji siswa, keluar, lalu masuk kembali. Pastikan fitur chat dan dasbor berfungsi sebelum mengundang sekolah.
+5. Setelah akun admin berhasil diuji, hapus `SIGAP_ADMIN_PASSWORD` dari Vercel dan deploy ulang. Akun yang sudah tersimpan tidak dihapus. Jangan menggunakan kata sandi database sebagai kata sandi admin.
+
+| Variabel server | Penggunaan |
+| --- | --- |
+| `POSTGRES_URL` | Koneksi PostgreSQL Supabase. Untuk koneksi manual gunakan **Connect → Transaction pooler**, port 6543, dengan kata sandi yang di-URL-encode. `SIGAP_DATABASE_URL` dapat digunakan sebagai pengganti khusus proyek. |
+| `SUPABASE_URL` | URL proyek yang sama dengan database |
+| `SUPABASE_SECRET_KEY` | Kunci rahasia server. Integrasi lama dapat memakai `SUPABASE_SERVICE_ROLE_KEY`. Kunci publik saja tidak cukup. |
+| `SIGAP_ADMIN_PASSWORD` | Membuat akun pengelola pertama satu kali |
+| `SIGAP_POSTGRES_CA` | Opsional untuk koneksi yang memerlukan sertifikat CA PostgreSQL khusus. Verifikasi TLS tetap aktif. |
+
+### Data dan autentikasi
+
+Saat API pertama kali dibuka dengan kredensial yang benar, server membuat tabel dalam skema privat `sigap`. Migrasi ada di `supabase/migrations/202612270001_sigap.sql`. Jika koneksi dibatasi, pengelola database dapat menjalankan migrasi itu dengan pemilik tabel yang sama. Tabel memiliki RLS aktif dan tidak dibuka ke Data API. Tidak ada kredensial database atau kunci Supabase dalam file statis.
+
+- Supabase Auth memverifikasi kata sandi. Agar pengguna tetap masuk dengan nama pengguna, setiap akun memperoleh pengenal internal acak di domain cadangan `accounts.example.com`. Alamat ini hanya dipakai untuk autentikasi. Pemulihan lewat email pribadi tidak tersedia. Peran berasal dari tabel privat. Sesi aplikasi menggunakan cookie HttpOnly yang berlaku delapan jam.
+- PostgreSQL menyimpan keanggotaan, sesi, riwayat chat, laporan, materi, lampiran, jadwal, dan ringkasan yang dibagikan. PDF serta bukti disimpan sebagai data biner privat dalam database dengan batas 5 MiB. Berkas besar diunggah dalam dua permintaan menggunakan tiket satu kali yang berlaku sepuluh menit. Aplikasi membersihkan bagian kedaluwarsa pada permintaan tulis berikutnya.
+- Basis data SQLite untuk pengembangan lokal tetap terpisah. Penerapan ini tidak memindahkan akun atau laporan dari berkas lokal. Jika server produksi gagal terhubung, aplikasi tidak beralih ke penyimpanan sementara.
+- Gunakan data uji sampai sekolah meninjau persetujuan, retensi, prosedur pelaporan, dan hak akses. Jangan memasukkan data siswa asli ke lingkungan Preview.
+
+### Jika ada masalah
+
+| Gejala | Pemeriksaan |
+| --- | --- |
+| `/api/state` mengembalikan 404 | Pastikan versi terbaru di `main` dipakai dan Root Directory mengarah ke folder berisi `vercel.json`. Periksa apakah Vercel mendeteksi fungsi `api/sigap.js`. |
+| Koneksi Supabase belum disiapkan | Pastikan nama variabel server benar dan berlaku untuk Production, lalu deploy ulang. |
+| Server belum siap | Periksa log fungsi Vercel, status proyek Supabase, URL pooler, TLS, dan izin skema. Jangan menyalin kredensial ke laporan masalah. |
+| Registrasi atau masuk gagal | Periksa Supabase Auth dan konfigurasi email/password. Coba nama pengguna unik dan kata sandi kuat. |
+
+## Menjalankan SIGAP secara lokal
+
+Gunakan **Node.js 24.x** dari folder proyek dan jalankan `npm ci`. Untuk pengembangan lokal, server memakai SQLite bawaan. Untuk menguji koneksi Supabase lokal, gunakan kredensial proyek pengujian dan `SIGAP_USE_SUPABASE=1`. Membuka `index.html` saja tidak menjalankan API.
+
 
 1. Buat berkas `.env` di sebelah `package.json`. Isi `SIGAP_ADMIN_PASSWORD` dengan kata sandi unik yang panjang, minimal 10 karakter. Jangan masukkan berkas itu ke Git.
-2. Jalankan `npm start`. Tidak perlu memasang dependensi.
+2. Jalankan `npm start`.
 3. Buka [SIGAP lokal](http://127.0.0.1:3000/). Pilih **Masuk** dengan nama pengguna `admin` dan kata sandi tadi.
 4. Setelah akun admin terbentuk, nilai `SIGAP_ADMIN_PASSWORD` dapat dihapus dari lingkungan. Mengubahnya tidak mengganti kata sandi akun yang sudah dibuat. Tanpa nilai awal itu, pendaftaran publik tetap tersedia dan tidak ada admin bawaan.
 
@@ -60,11 +97,11 @@ Siswa menggunakan **token tes** dari guru selama jadwal aktif. Sistem menyimpan 
 
 ## Pengujian
 
-Jalankan `npm test`. Tes memakai server HTTP lokal, basis data terpisah, dan DOM tiruan. Cakupannya meliputi izin peran dan sekolah, penyimpanan setelah server dimulai ulang, token, chat, laporan, berkas, seminar, dan konsultasi. Untuk pengujian antarmuka, periksa navigasi, formulir, serta keterbacaan di layar ponsel dan desktop dengan data uji.
+Jalankan `npm test`. Tes memakai server HTTP lokal, SQLite dan PostgreSQL melalui PGlite, klien Supabase dengan respons Auth tiruan, dan DOM tiruan. Tes tidak mengakses proyek Supabase produksi. Cakupannya meliputi izin peran dan sekolah, penyimpanan setelah server dimulai ulang, token, chat, laporan, berkas, seminar, dan konsultasi. Untuk pengujian antarmuka, periksa navigasi, formulir, serta keterbacaan di layar ponsel dan desktop dengan data uji.
 
 ## Sebelum penggunaan dengan data siswa
 
-Jalankan satu instans server dengan volume persisten dan HTTPS. Basis data SQLite menyimpan isi laporan, lampiran, percakapan, dan data kontak tanpa enkripsi di tingkat aplikasi. Batasi akses ke server dan berkas cadangan. Penyembunyian nama berlaku untuk tampilan BK. Akun tetap terhubung ke laporan pada server dan lampiran bisa mengungkap identitas.
+Gunakan HTTPS. Isi laporan, lampiran, percakapan, dan data kontak tidak dienkripsi di tingkat aplikasi. Jika memakai server SQLite mandiri, pastikan volumenya persisten. Batasi akses ke server dan berkas cadangan. Penyembunyian nama berlaku untuk tampilan BK. Akun tetap terhubung ke laporan pada server dan lampiran bisa mengungkap identitas.
 
 Siapkan verifikasi anggota sekolah, persetujuan dan prosedur perlindungan anak, kebijakan retensi dan penghapusan data, pemindaian berkas, pencadangan, pemulihan akun, dan alur respons petugas. Tinjau instrumen serta skala dengan Guru BK sebelum pemakaian. SIGAP tidak memanggil petugas darurat. Jika ada ancaman langsung, cari orang dewasa tepercaya dan gunakan kanal darurat resmi.
 
