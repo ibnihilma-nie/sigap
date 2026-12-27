@@ -7,7 +7,7 @@ const pages={
   admin:adminHome,sekolah:()=>manage('sekolah'),akun:()=>manage('akun'),
   konten:()=>manage('konten'),pengaturan:profile
 }
-const publicRoutes=['beranda','program','edukasi','tentang','pendiri','faq','paket','mitra']
+const publicRoutes=['beranda','program','edukasi','tentang','founder','faq','paket','mitra']
 let current=''
 const allowed=route=>menus[state.role].some(([key])=>key===route)
 function portal(route){
@@ -37,6 +37,10 @@ function render(scroll=false){
   if(modal.open)modal.close()
   const was=current
   let route=location.hash.slice(1)||'beranda'
+  if(route==='pendiri'){
+    route='founder'
+    history.replaceState(null,'','#founder')
+  }
   const auth=['masuk','daftar']
   if(!Object.hasOwn(pages,route)&&!publicRoutes.includes(route)&&!auth.includes(route))route='beranda'
   if(route!=='kasus'||!state.reports.some(r=>r.id===state.selection))state.selection=null

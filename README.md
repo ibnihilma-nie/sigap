@@ -14,7 +14,7 @@ Mode ini menggunakan data sementara di memori halaman. Perubahan hilang saat kel
 
 [Coba Mental Mapping](https://sigap-black.vercel.app/?coba=siswa#kuesioner) memuat seluruh 86 butir dalam empat bagian. Token coba terisi otomatis. Pilih **Mulai Mental Mapping**, lalu gunakan rentang nomor untuk berpindah bagian. Mode coba dan API sekolah menggunakan pertanyaan yang sama dari `js/questions.js`. Sesi sekolah tetap memerlukan token dari Guru BK.
 
-Bagian [Edukasi](https://sigap-black.vercel.app/#edukasi) memuat tiga video YouTube serta e-modul. Bagian [Tim pendiri](https://sigap-black.vercel.app/#pendiri) menampilkan Khaira, Hilma, Ghaitsa, dan Olivia.
+Bagian [Edukasi](https://sigap-black.vercel.app/#edukasi) memuat tiga video YouTube serta e-modul. Bagian [Founder](https://sigap-black.vercel.app/#founder) menampilkan Khaira, Hilma, Ghaitsa, dan Olivia.
 
 ## Produksi di Vercel dan Supabase
 

@@ -1,12 +1,12 @@
 'use strict'
 function founders(){
   const team=[['Khaira','jpeg'],['Hilma','webp'],['Ghaitsa','webp'],['Olivia','jpeg']]
-  return `<section id="pendiri" class="wrap founders" aria-labelledby="founders-title">
-    <div class="eyebrow">Tim pendiri</div><h2 id="founders-title">Kenalan dengan pendiri SIGAP</h2>
+  return `<section id="founder" class="wrap founders" aria-labelledby="founders-title">
+    <div class="eyebrow">Founder</div><h2 id="founders-title">Kenalan dengan Founder SIGAP</h2>
     <div class="portraits">${team.map(([name,format])=>{
       const file=name.toLowerCase()
       return `<figure><div class="portrait ${file}"><img loading="lazy" decoding="async" src="assets/founders/${file}.${format}" alt="Foto ${name}"></div>
-        <figcaption><h3>${name}</h3><span>Pendiri SIGAP</span></figcaption></figure>`
+        <figcaption><h3>${name}</h3><span>Founder SIGAP</span></figcaption></figure>`
     }).join('')}</div>
   </section>`
 }
@@ -63,7 +63,7 @@ function home(inert=false){
         <div><div class="eyebrow">Tentang SIGAP</div><h2>Kamu bisa mulai dari satu cerita.</h2>
           <p>SIGAP membantu siswa SMP mengenali perundungan, mencari dukungan, dan memahami langkah yang bisa diambil bersama Guru BK dan orang tua.</p>
           <p>Belum tahu harus mulai dari mana? Pilih jawaban atau tulis pesan untuk berbicara dengan Sigi, teman virtual SIGAP.</p>
-          <div class="row">${link('sigi','Buka SIGI Chat','MessageCircleMore')}${link('pendiri','Kenali tim pendiri','UsersRound','inline meet-link')}</div></div>
+          <div class="row">${link('sigi','Buka SIGI Chat','MessageCircleMore')}${link('founder','Kenali Founder SIGAP','UsersRound','inline meet-link')}</div></div>
       </section>
       ${founders()}${education()}
       ${plans()}${partners()}
