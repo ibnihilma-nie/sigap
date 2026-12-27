@@ -23,7 +23,7 @@ module.exports = function exerciseFlows(provision) {
   test.after(() => server.close())
 
   // Each cookie jar represents one browser. Exercise client handlers against a real server.
-  async function browser() {
+  async function browser(search = '') {
     let cookie = ''
     const http = async (url, opts = {}) => {
       const res = await fetch(base + url, { ...opts, headers: { ...opts.headers, cookie, Origin: base } })
@@ -35,6 +35,9 @@ module.exports = function exerciseFlows(provision) {
       return res
     }
     const node = () => ({
+      insertAdjacentHTML(_, html) {
+        this.innerHTML = html + this.innerHTML
+      },
       dataset: {},
       classList: { add() {}, remove() {} },
       focus() {},
@@ -53,12 +56,21 @@ module.exports = function exerciseFlows(provision) {
       querySelector: () => node(),
       addEventListener() {}
     }
-    const location = { hash: '' }
-    const change = (_, __, hash) => (location.hash = hash)
+    const location = { hash: '', search }
+    const change = (_, __, url) => {
+      location.hash = url.slice(url.indexOf('#'))
+      if (url.startsWith('?')) location.search = url.split('#')[0]
+    }
+    let requests = 0
     const ctx = vm.createContext({
       document,
       location,
-      fetch: http,
+      structuredClone,
+      fetch: (...args) => {
+        requests++
+        if (search) throw new Error('Unexpected preview request')
+        return http(...args)
+      },
       URLSearchParams,
       window: { scrollTo() {}, addEventListener() {} },
       history: { pushState: change, replaceState: change },
@@ -83,6 +95,7 @@ module.exports = function exerciseFlows(provision) {
       submit,
       register,
       http,
+      requests: () => requests,
       html,
       go,
       state: run('state'),
@@ -135,9 +148,54 @@ module.exports = function exerciseFlows(provision) {
       validate(b)
     }
     assert.equal(b.run('modules.filter(m=>m.url?.startsWith("https://drive.google.com/")).length'), 3)
+    const landing = b.go('edukasi')
+    assert.match(landing, /\?coba=siswa#sigi/)
+    for (const file of ['khaira.jpeg', 'hilma.webp', 'ghaitsa.webp', 'olivia.jpeg']) {
+      const src = 'assets/founders/' + file
+      assert.ok(landing.includes(src))
+      assert.equal((await b.http('/' + src)).status, 200)
+    }
+    for (const id of ['NhFZfIh5mZ4', 'rRFKxtMd--E', 'StHporHcrbo']) {
+      assert.ok(landing.includes('https://www.youtube.com/watch?v=' + id))
+      const src = 'assets/youtube-' + id + '.jpeg'
+      assert.ok(landing.includes(src))
+      assert.equal((await b.http('/' + src)).status, 200)
+    }
     assert.match(b.go('kasus'), /Nama pengguna/)
     await assert.rejects(b.post('schedule', {}))
     assert.equal((await b.http('/api/apply', { method: 'POST', body: '{}' })).status, 403)
+  })
+  test('Premium preview shares only temporary data across four roles and makes no API requests', async () => {
+    const b = await browser('?coba=siswa')
+    assert.equal(b.state.user.plan, 'premium')
+    assert.match(b.go('sigi'), /Ganti peran/)
+    assert.equal(b.state.threads.length, 3)
+    await b.run("actions.chooseSkin('mint')")
+    assert.equal(b.state.skin, 'mint')
+    const quiz = await b.post('unlock', { token: b.state.schedule.token })
+    assert.equal(quiz.groups[0].questions.length, 4)
+    const { id } = await b.post('report', report)
+    for (const role of ['bk', 'keluarga', 'admin', 'siswa']) {
+      await b.run('actions.tryRole("' + role + '")')
+      assert.equal(b.state.role, role)
+      for (const [route] of b.run('menus[state.role]')) {
+        b.go(route)
+        validate(b)
+      }
+      assert.equal(b.state.reports.some((r) => r.id === id), role === 'bk' || role === 'siswa')
+      if (role === 'admin') await b.post('toggle-material', { id: 'base-0' })
+    }
+    assert.equal(b.state.skin, 'mint')
+    assert.ok(b.state.hidden.includes('base-0'))
+    await assert.rejects(b.post('unknown', {}), /memerlukan akun/)
+    assert.equal(b.requests(), 0)
+    const fresh = await browser('?coba=siswa')
+    assert.equal(fresh.state.skin, 'auto')
+    assert.equal(fresh.state.hidden.length, 0)
+    assert.equal(fresh.state.reports.some((r) => r.story === report.story), false)
+    const regular = await browser()
+    assert.equal(regular.state.user, null)
+    assert.match(regular.go('admin'), /Nama pengguna/)
   })
   test('Guided conversations, contextual actions and urgent support', async () => {
     const b = await browser()

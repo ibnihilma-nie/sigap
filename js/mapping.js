@@ -55,12 +55,12 @@ function questionnaire() {
         ? joinForm()
         : `<section class="panel stack">
       ${reminder()}<span class="tile">${icon('KeyRound', 28)}</span>
-      <h2>${!s ? 'Belum ada jadwal tes' : s.done ? 'Tes sudah selesai' : s.end < today() ? 'Waktu tes sudah berakhir' : 'Token dari Guru BK'}</h2>
+      <h2>${!s ? 'Belum ada jadwal tes' : s.done ? 'Tes sudah selesai' : s.end < today() ? 'Waktu tes sudah berakhir' : preview ? 'Token coba sudah terisi' : 'Token dari Guru BK'}</h2>
       ${s ? `<p>${s.titles.map(esc).join(' · ')} · ${s.count} butir</p>` : '<p>Hubungi Guru BK untuk mengetahui jadwal dan token tesmu.</p>'}
       ${
         s && !s.done && s.end >= today()
           ? `<form data-form="unlock" class="stack">
-      <label>Kode aktivasi<input name="token" placeholder="Masukkan 8 karakter" maxlength="8" minlength="8" required autocomplete="off" ${active ? '' : 'disabled'}></label>
+      <label>Kode aktivasi<input name="token" ${preview ? 'value="'+esc(s.token)+'" readonly' : ''} placeholder="Masukkan 8 karakter" maxlength="8" minlength="8" required autocomplete="off" ${active ? '' : 'disabled'}></label>
       <p>Kamu boleh melewati pertanyaan atau berhenti kapan saja. Hanya penyelesaian tes yang dicatat. Berbagi ringkasan dengan Guru BK bersifat sukarela.</p>
       <button class="button" ${active ? '' : 'disabled'}>${active ? 'Mulai Mental Mapping' : 'Menunggu tanggal tes'}</button></form>`
           : ''
@@ -199,7 +199,7 @@ function mappingResult(q) {
     ${subjects.includes('reflect') ? notice('Hentikan tindakan yang membuat teman tidak nyaman. Bicarakan langkah perbaikan dengan Guru BK.', 'BookHeart') : ''}
     <h2>Pesan untuk Guru BK</h2><p>Hanya nama akun dan pesan berikut yang dibagikan jika kamu memilih untuk mengirim.</p>
     <blockquote>${esc(summary)}</blockquote>
-    ${q.sent ? notice('Pesan sudah dibagikan ke Guru BK.', 'Check') : btn('quizShare', 'Bagikan ringkasan ke Guru BK', 'Send')}
+    ${q.sent ? notice(preview ? 'Pesan bisa dilihat di mode coba Guru BK.' : 'Pesan sudah dibagikan ke Guru BK.', 'Check') : btn('quizShare', 'Bagikan ringkasan ke Guru BK', 'Send')}
     <div class="row">${subjects
       .filter((k) => k !== 'reflect')
       .map((k) =>

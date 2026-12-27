@@ -7,7 +7,7 @@ const pages={
   admin:adminHome,sekolah:()=>manage('sekolah'),akun:()=>manage('akun'),
   konten:()=>manage('konten'),pengaturan:profile
 }
-const publicRoutes=['beranda','program','edukasi','tentang','faq','paket','mitra']
+const publicRoutes=['beranda','program','edukasi','tentang','pendiri','faq','paket','mitra']
 let current=''
 const allowed=route=>menus[state.role].some(([key])=>key===route)
 function portal(route){
@@ -19,7 +19,7 @@ function portal(route){
       <div class="spread">${logo}${btn('menu','Tutup menu','X','icon-only mobile')}</div>
       <div class="identity">${avatar}<div><b>Halo, ${name}!</b><small>${role}</small></div></div>
       <nav aria-label="Menu ${role}">${menu.map(([key,label,sym])=>`<a class="nav-option" href="#${key}" ${route===key?'aria-current="page"':''}>${icon(sym)}${label}</a>`).join('')}</nav>
-      <div class="rail-bottom">${btn('help','Bantuan segera','LifeBuoy','choice')}${btn('reset','Keluar','LogOut','nav-option')}</div>
+      <div class="rail-bottom">${btn('help','Bantuan segera','LifeBuoy','choice')}${preview?'':btn('explore','Coba Premium','Crown','nav-option')}${btn('reset','Keluar','LogOut','nav-option')}</div>
     </aside>
     <div class="workspace">
       <header class="topbar">
@@ -59,6 +59,7 @@ function render(scroll=false){
     }
     app.innerHTML=portal(route)
   }
+  if(preview)app.insertAdjacentHTML('afterbegin',previewBar())
   current=route
   app.classList.remove('menu-open')
   if(publicRoutes.includes(route)&&route!=='beranda')document.getElementById(route)?.scrollIntoView({behavior:scroll?'smooth':'instant'})
@@ -69,7 +70,7 @@ function go(route){
   if(location.hash!=='#'+route)history.pushState(null,'','#'+route)
   render(true)
 }
-actions.account=()=>dialog('Akun saya',`<div class="stack">${link(state.role==='admin'?'pengaturan':'profil',state.user.name+' · '+roles[state.role][0],'UserRound','choice')}${link('paket',premium()?'Premium aktif':'Jelajahi Premium','Crown','choice')}${btn('reset','Keluar','LogOut','choice')}</div>`)
+actions.account=()=>dialog('Akun saya',`<div class="stack">${link(state.role==='admin'?'pengaturan':'profil',state.user.name+' · '+roles[state.role][0],'UserRound','choice')}${link('paket',premium()?'Premium aktif':'Jelajahi Premium','Crown','choice')}${btn('explore',preview?'Ganti peran':'Coba Premium','Crown','choice')}${btn('reset','Keluar','LogOut','choice')}</div>`)
 actions.closeGuest=()=>go('beranda')
 async function navigate(route){
   // Reload shared dashboards on entry so other roles' updates appear without a page reload.
@@ -144,6 +145,14 @@ document.addEventListener('submit',e=>{
   const form=e.target
   runAction(forms[form.dataset.form],[new FormData(form),form],e.submitter)
 })
-window.addEventListener('popstate',()=>render(true))
+window.addEventListener('popstate',()=>{
+  const role=new URLSearchParams(location.search).get('coba')
+  if(preview&&Object.hasOwn(roles,role)&&role!==preview.role){
+    const target=location.hash.slice(1)
+    const available=menus[role].some(([key])=>key===target)||publicRoutes.includes(target)
+    return switchPreview(role,available?target:role)
+  }
+  render(true)
+})
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 boot()

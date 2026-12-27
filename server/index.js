@@ -10,6 +10,7 @@ const types = {
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
   '.woff2': 'font/woff2'
 }
@@ -25,7 +26,7 @@ async function createServer({ filename = 'data/sigap.sqlite', adminPassword, ori
     const filename = path.join(__dirname, '..', file)
     if (
       req.method !== 'GET' ||
-      !/^\/(index\.html|(js|styles|assets)\/[\w-]+\.(css|js|svg|woff2|webp))$/.test(file) ||
+      !/^\/(index\.html|assets\/founders\/[a-z]+\.(jpeg|webp)|(js|styles|assets)\/[\w-]+\.(css|js|svg|woff2|webp|jpeg))$/.test(file) ||
       !fs.existsSync(filename)
     ) {
       res.writeHead(404)

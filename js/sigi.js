@@ -159,11 +159,11 @@ function chatView(){
   }
   const guest=!state.user
   return `<section class="chat-layout" data-skin="${outfit()}">
-    <div class="chat-title">${heading('SIGI Chat',guest?'Chat tamu hanya di tab ini. Hindari informasi pribadi.':'Jawaban terpandu · Chat disimpan di akunmu.')}
+    <div class="chat-title">${heading('SIGI Chat',guest?'Chat tamu hanya di tab ini. Hindari informasi pribadi.':preview?'Coba tampilan Sigi dan buka riwayat dengan ikon mahkota.':'Jawaban terpandu · Chat disimpan di akunmu.')}
     ${guest?btn('closeGuest','Tutup SIGI Chat','X','icon-only'):state.step!=='danger'?sigi():''}</div>
     <article class="chat panel">
       <header class="spread">${btn('help','Bantuan segera','Phone','inline')}<div class="row">
-      ${btn('skin','Tampilan Sigi','Smile','icon-only')}
+      ${btn('skin','Tampilan Sigi','Smile',preview?'inline demo-outfit':'icon-only')}
       ${btn('history','Riwayat','Crown','inline gold')}
       ${btn('restart','Chat baru','Plus','inline')}</div></header>
       <div class="conversation" role="log" aria-label="Percakapan dengan Sigi" tabindex="0">${chatBody()}</div>
@@ -194,16 +194,16 @@ actions.fresh=()=>{
   render()
 }
 actions.history=()=>{
-  if(!state.user)return dialog('Simpan percakapan',`<p>Masuk untuk menyimpan percakapan berikutnya. Pesan tamu tetap di tab ini.</p>${link('masuk','Masuk ke SIGAP')}`)
+  if(!state.user)return dialog('Simpan percakapan',`<p>Masuk untuk menyimpan percakapan berikutnya. Pesan tamu tetap di tab ini.</p>${link('masuk','Masuk ke SIGAP')} ${premiumLink()}`)
   const threads=state.threads||[]
   dialog('Riwayat SIGI Chat',`<div class="stack">
     ${threads.map((c,i)=>`<div class="thread"><button data-action="resume" data-value="${c.id}" class="choice ${state.thread?.id===c.id?'selected':''}">${icon('MessageCircle')}<div>Percakapan ${threads.length-i}<small>${new Date(c.updated).toLocaleString('id-ID')}</small></div></button>
     ${btn('removeChat','Hapus obrolan','Trash2','icon-only',c.id)}</div>`).join('')||empty('Belum ada percakapan tersimpan.')}
-    ${premium()?'<small>Hingga 20 obrolan terakhir. Pilih satu untuk melanjutkan.</small>':`<div class="notice">${icon('Crown')}<div>Gratis menyimpan satu chat aktif. Buka hingga 20 obrolan dengan Premium.<br>${link('paket','Lihat paket sekolah','MoveRight','inline')}</div></div>`}
+    ${premium()?'<small>Hingga 20 obrolan terakhir. Pilih satu untuk melanjutkan.</small>':`<div class="notice">${icon('Crown')}<div>Gratis menyimpan satu chat aktif. Buka hingga 20 obrolan dengan Premium.<br>${premiumLink()} ${link('paket','Lihat paket sekolah','MoveRight','inline')}</div></div>`}
     ${btn('restart','Chat baru','Plus')}</div>`)
 }
 actions.resume=async id=>{await restoreChat(id);state.unsaved=false;render()}
-actions.removeChat=id=>dialog('Hapus percakapan?',`<p>Pesan dalam obrolan ini akan dihapus dari server.</p><div class="row">${btn('close','Batal','','button soft')}${btn('deleteChat','Hapus percakapan','Trash2','button urgent',id)}</div>`)
+actions.removeChat=id=>dialog('Hapus percakapan?',`<p>${preview?'Pesan dihapus dari tab ini.':'Pesan dalam obrolan ini akan dihapus dari server.'}</p><div class="row">${btn('close','Batal','','button soft')}${btn('deleteChat','Hapus percakapan','Trash2','button urgent',id)}</div>`)
 actions.deleteChat=async id=>{
   await api('delete-chat',{id})
   await refresh()
@@ -213,7 +213,7 @@ actions.deleteChat=async id=>{
 actions.skin=()=>dialog('Tampilan Sigi',`<p>Pilih Otomatis agar warna Sigi mengikuti situasi percakapanmu.</p><div class="skin-list">
   ${Object.entries({auto:'Otomatis',classic:'Klasik',mint:'Daun',sunset:'Senja',ocean:'Laut'}).map(([id,title],i)=>`<button class="choice ${state.skin===id?'selected':''}" data-action="chooseSkin" data-value="${id}" data-skin="${id}">${avatar}${title}${i>1?icon('Crown',17):''}</button>`).join('')}</div>`)
 actions.chooseSkin=async skin=>{
-  if(!premium()&&!['classic','auto'].includes(skin))return dialog('Tampilan Premium',`<p>Pilih warna Sigi favoritmu di semua percakapan dengan Premium sekolah.</p>${link('paket','Jelajahi Premium','Crown')}`)
+  if(!premium()&&!['classic','auto'].includes(skin))return dialog('Tampilan Premium',`<p>Pilih warna Sigi favoritmu di semua percakapan dengan Premium sekolah.</p>${premiumLink()}${link('paket','Jelajahi Premium','Crown','inline')}`)
   if(state.user)await api('skin',{skin})
   state.skin=skin
   modal.close();paintChat()

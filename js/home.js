@@ -1,4 +1,34 @@
 'use strict'
+function founders(){
+  const team=[['Khaira','jpeg'],['Hilma','webp'],['Ghaitsa','webp'],['Olivia','jpeg']]
+  return `<section id="pendiri" class="wrap founders" aria-labelledby="founders-title">
+    <div class="eyebrow">Tim pendiri</div><h2 id="founders-title">Kenalan dengan pendiri SIGAP</h2>
+    <div class="portraits">${team.map(([name,format])=>{
+      const file=name.toLowerCase()
+      return `<figure><div class="portrait ${file}"><img loading="lazy" decoding="async" src="assets/founders/${file}.${format}" alt="Foto ${name}"></div>
+        <figcaption><h3>${name}</h3><span>Pendiri SIGAP</span></figcaption></figure>`
+    }).join('')}</div>
+  </section>`
+}
+function education(){
+  const visible=modules.filter(m=>!m.hidden&&m.id.startsWith('base-'))
+  const videos=visible.filter(m=>m.type==='Video')
+  const pdfs=visible.filter(m=>m.url?.startsWith('https://drive.google.com/'))
+  return `<section class="learn-band" id="edukasi"><div class="wrap">
+    <div class="eyebrow">Ruang belajar</div><h2>Bagaimana kalau ini terjadi di kelasku?</h2>
+    ${videos.length?`<div class="spread learn-heading"><h3>Video edukasi</h3><small>Terbuka di YouTube ${icon('ExternalLink',15)}</small></div>
+      <div class="thirds video-shelf">${videos.map(videoCard).join('')}</div>`:''}
+    ${pdfs.length?`<h3 class="learn-heading">E-modul</h3><div class="thirds">${pdfs.map(m=>moduleCard(m,modules.indexOf(m),true)).join('')}</div>`:''}
+  </div></section>`
+}
+function videoCard(m){
+  const id=m.url.split('v=')[1]
+  return `<a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer" class="video-card" aria-label="${esc(m.title)} · Tonton di YouTube">
+    <div class="video-cover"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" width="320" height="180" src="assets/youtube-${esc(id)}.jpeg" alt=""><span>${icon('CirclePlay',26)}</span></div>
+    <div class="video-info"><small>${esc(m.channel)}</small><h3>${esc(m.title)}</h3>
+    <span class="inline">Tonton di YouTube ${icon('ExternalLink',16)}</span></div>
+  </a>`
+}
 function home(inert=false){
   return `<div class="public" ${inert?'inert':''}>
     <header class="site-header wrap">${logo}
@@ -17,6 +47,7 @@ function home(inert=false){
           <h1>Ruang Aman,<br><span>Suara Berarti.</span></h1>
           <p>Setiap cerita layak didengar.<br>Kenali, cegah, dan hadapi perundungan bersama SIGAP.</p>
           <div class="row">${link('sigi','SIGI Chat','MessageCircleMore')}${btn('support','Cari Bantuan','HandHeart','button outline')}</div>
+          ${exploreEntry()}
         </div>${scene}
       </section>
       <section id="program" class="wrap programs">
@@ -32,12 +63,9 @@ function home(inert=false){
         <div><div class="eyebrow">Tentang SIGAP</div><h2>Kamu bisa mulai dari satu cerita.</h2>
           <p>SIGAP membantu siswa SMP mengenali perundungan, mencari dukungan, dan memahami langkah yang bisa diambil bersama Guru BK dan orang tua.</p>
           <p>Belum tahu harus mulai dari mana? Pilih jawaban atau tulis pesan untuk berbicara dengan Sigi, teman virtual SIGAP.</p>
-          ${link('sigi','Buka SIGI Chat','MessageCircleMore')}</div>
+          <div class="row">${link('sigi','Buka SIGI Chat','MessageCircleMore')}${link('pendiri','Kenali tim pendiri','UsersRound','inline meet-link')}</div></div>
       </section>
-      <section class="learn-band" id="edukasi"><div class="wrap">
-        <div class="eyebrow">Ruang belajar</div><h2>Bagaimana kalau ini terjadi di kelasku?</h2>
-        <div class="thirds">${modules.filter(m=>!m.hidden&&m.id.startsWith("base-")).slice(0,3).map(m=>moduleCard(m,modules.indexOf(m),true)).join('')}</div>
-      </div></section>
+      ${founders()}${education()}
       ${plans()}${partners()}
       <section class="wrap space split faq" id="faq"><div><div class="eyebrow">Tanya jawab</div><h2>Ada yang ingin kamu tanyakan?</h2>
         <p>Cari tahu cara menggunakan SIGAP dan siapa yang bisa membantumu.</p>${btn('help','Bantuan segera','LifeBuoy','button outline')}</div><div>${accordion(faq)}</div>
@@ -75,6 +103,7 @@ function login(register=false){
       <small id="joinInfo">Bisa diisi nanti di Profil. Guru BK perlu undangan dari pengelola.</small>`:''}
       <button class="button">${register?'Daftar dan masuk':'Masuk ke dasbor'} ${icon('MoveRight')}</button>
       ${register?btn('apply','Daftarkan sekolahmu','School','inline'):link('daftar','Belum punya akun? Daftar sekarang','','inline')}
+      ${exploreEntry()}
       ${btn('help','Butuh bantuan segera?','Phone','inline')}
     </form></main></div>`
 }
@@ -87,6 +116,7 @@ function plans(){
     ${btn('apply','Daftar sekolah gratis','School','inline','free')}</article>
     <article class="panel stack premium"><span class="pill">${icon('Crown')} Premium · Berbayar</span><h3>Lanjutkan cerita kapan saja</h3>
     ${benefits(['Semua manfaat Gratis','Buka dan lanjutkan hingga 20 percakapan terakhir per akun','Hingga 100 pesan terbaru per percakapan','Tiga pilihan tambahan untuk tampilan Sigi','Akses Premium untuk seluruh akun yang terhubung ke sekolah'])}
+    ${premiumLink()}
     ${state.role==='bk'?premium()?link('bk','Premium sudah aktif','Crown'):btn('upgrade','Ajukan Premium untuk sekolah','Crown'):btn('apply','Ajukan langganan sekolah','Crown','button','premium')}
     <small>Harga sesuai penawaran sekolah. Pengelola mengaktifkan paket setelah verifikasi.</small></article></div>
   </section>`
@@ -104,10 +134,14 @@ actions.apply=plan=>dialog('Pendaftaran sekolah',`<form class="stack" data-form=
   <label>Email resmi sekolah<input type="email" name="email" required maxlength="160"></label>
   <label>Paket<select name="plan"><option value="free">Gratis</option><option value="premium" ${plan==='free'?'':'selected'}>Premium · Berbayar</option></select></label>
   <label class="choice"><input type="checkbox" name="listed">Izinkan nama sekolah dan kota tampil di daftar mitra saat Premium aktif.</label>
-  <small>Pengajuan diperiksa oleh pengelola SIGAP. Tidak ada penagihan otomatis.</small>
-  <button class="button">Kirim pengajuan</button></form>`)
+  <small>${preview?'Gunakan data rekaan. Pengajuan hanya terlihat di mode coba Administrator.':'Pengajuan diperiksa oleh pengelola SIGAP. Tidak ada penagihan otomatis.'}</small>
+  <button class="button">${preview?'Simpan pengajuan uji':'Kirim pengajuan'}</button></form>`)
 forms.apply=async data=>{
   await api('apply',{...Object.fromEntries(data),listed:data.has('listed')})
+  if(preview){
+    await refresh()
+    return dialog('Pengajuan uji tersimpan',`<p>Buka menu Sekolah di dasbor coba Administrator untuk meninjau pengajuanmu. Tidak ada pesan yang dikirim atau biaya yang dikenakan.</p>${btn('tryRole','Buka dasbor Administrator','UsersRound','button','admin')}`)
+  }
   dialog('Pengajuan diterima',`<p>Pengelola SIGAP akan memeriksa informasi sekolah sebelum mengaktifkan akses. Undangan Guru BK diberikan melalui kontak sekolah yang terverifikasi.</p>${btn('close','Mengerti')}`)
 }
 actions.upgrade=()=>dialog('Ajukan Premium',`<p>Pengelola akan meninjau permintaan untuk ${esc(state.user.schoolName)} dan menghubungi penanggung jawab sekolah. Tidak ada penagihan otomatis.</p>${btn('requestPremium','Kirim permintaan','Crown')}`)

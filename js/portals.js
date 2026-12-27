@@ -96,7 +96,7 @@ function schoolRow(s){
 actions.schoolAction=value=>{
   const [id,action]=value.split('-')
   const s=state.schools.find(x=>x.id===+id)
-  const message={free:'Identitas sekolah sudah saya verifikasi dan paket Gratis bisa diaktifkan.',premium:'Identitas sekolah dan pembayaran Premium sudah saya verifikasi.',invite:'Ganti kode undangan lama dengan undangan baru untuk Guru BK terverifikasi.',disable:'Nonaktifkan sekolah ini beserta akses anggotanya.'}[action]
+  const message=preview?'Terapkan perubahan hanya pada sekolah uji. Tidak ada pembayaran.':{free:'Identitas sekolah sudah saya verifikasi dan paket Gratis bisa diaktifkan.',premium:'Identitas sekolah dan pembayaran Premium sudah saya verifikasi.',invite:'Ganti kode undangan lama dengan undangan baru untuk Guru BK terverifikasi.',disable:'Nonaktifkan sekolah ini beserta akses anggotanya.'}[action]
   dialog(s.name,`<form class="stack" data-form="schoolAction"><input type="hidden" name="id" value="${id}"><input type="hidden" name="action" value="${action}">
     <label class="choice"><input name="confirm" type="checkbox" required>${message}</label><button class="button">Konfirmasi</button></form>`)
 }
