@@ -1,0 +1,226 @@
+'use strict'
+function reminder() {
+  const s = state.schedule
+  if (!s || s.done || s.end < today()) return ''
+  const text = s.remind
+    ? 'H-3 Tes Mental Mapping mu!'
+    : s.start > today()
+      ? 'Jadwal Mental Mapping'
+      : 'Mental Mapping sudah dibuka'
+  return `<a class="notice reminder" href="#kuesioner">${icon('BellRing', 24)}<div><b>${text}</b><br>${dateText(s.start)} – ${dateText(s.end)} · WIB</div>${icon('ChevronRight')}</a>`
+}
+function scheduleForm() {
+  const s = state.schedule
+  return `<section class="panel stack"><div class="spread"><h2>Jadwal Mental Mapping</h2>
+    ${btn('schedule', s ? 'Ganti jadwal' : 'Buat jadwal', 'CalendarPlus')}</div>
+    ${
+      s
+        ? `<p>${dateText(s.start)} – ${dateText(s.end)} WIB · ${s.count} butir</p>
+      <p>${s.titles.map(esc).join(' · ')}</p><div class="notice">${icon('KeyRound')}<div>Token siswa <b class="token">${esc(s.token)}</b></div></div>`
+        : '<p>Belum ada tes untuk sekolah ini.</p>'
+    }
+    <small>Bagikan token hanya kepada siswa di sekolahmu. Pengingat tampil di dasbor siswa tiga hari sebelum tes.</small>
+  </section>`
+}
+actions.schedule = () =>
+  dialog(
+    'Jadwalkan Mental Mapping',
+    `<form class="stack" data-form="schedule">
+  <div class="halves"><label>Mulai (WIB)<input type="date" name="start" min="${today()}" value="${today()}" required></label>
+  <label>Berakhir (WIB)<input type="date" name="end" min="${today()}" required></label></div>
+  <b>Kelompok pertanyaan</b>
+  ${state.groups.map((g) => `<label class="choice"><input type="checkbox" name="groups" value="${g.id}" checked>${esc(g.title)} · ${g.count}</label>`).join('')}
+  ${state.schedule ? '<label class="choice"><input type="checkbox" required>Saya memahami jadwal dan token lama akan diganti. Sesi yang sedang dikerjakan tidak bisa dikirim lagi.</label>' : ''}
+  <button class="button">Simpan dan buat token</button></form>`
+  )
+forms.schedule = (data) =>
+  save(
+    'schedule',
+    {
+      start: data.get('start'),
+      end: data.get('end'),
+      groups: data.getAll('groups'),
+      replace: state.schedule?.id
+    },
+    'Jadwal dan token tersimpan.'
+  )
+function questionnaire() {
+  const q = state.quiz,
+    s = state.schedule
+  const head = heading('Mental Mapping', 'Kenali pengalamanmu di sekolah dan dukungan di sekitarmu.')
+  if (!q) {
+    const active = s && s.start <= today() && s.end >= today() && !s.done
+    return `<div class="narrow stack">${head}${
+      !state.user.school
+        ? joinForm()
+        : `<section class="panel stack">
+      ${reminder()}<span class="tile">${icon('KeyRound', 28)}</span>
+      <h2>${!s ? 'Belum ada jadwal tes' : s.done ? 'Tes sudah selesai' : s.end < today() ? 'Waktu tes sudah berakhir' : 'Token dari Guru BK'}</h2>
+      ${s ? `<p>${s.titles.map(esc).join(' · ')} · ${s.count} butir</p>` : '<p>Hubungi Guru BK untuk mengetahui jadwal dan token tesmu.</p>'}
+      ${
+        s && !s.done && s.end >= today()
+          ? `<form data-form="unlock" class="stack">
+      <label>Kode aktivasi<input name="token" placeholder="Masukkan 8 karakter" maxlength="8" minlength="8" required autocomplete="off" ${active ? '' : 'disabled'}></label>
+      <p>Kamu boleh melewati pertanyaan atau berhenti kapan saja. Hanya penyelesaian tes yang dicatat. Berbagi ringkasan dengan Guru BK bersifat sukarela.</p>
+      <button class="button" ${active ? '' : 'disabled'}>${active ? 'Mulai Mental Mapping' : 'Menunggu tanggal tes'}</button></form>`
+          : ''
+      }
+    </section>`
+    }${nextSteps([
+      ['sigi', 'SIGI Chat', 'MessagesSquare'],
+      ['belajar', 'Ruang Belajar', 'BookOpen']
+    ])}</div>`
+  }
+  if (q.result) return mappingResult(q)
+  const g = q.groups[q.page]
+  const start = q.groups.slice(0, q.page).reduce((n, s) => n + s.questions.length, 0)
+  let previous = ''
+  return `<div class="narrow stack"><section class="panel stack">
+    <div class="spread"><b>Mental Mapping · Bagian ${q.page + 1} dari ${q.groups.length}</b>${btn('quizExit', 'Keluar', 'X', 'inline')}</div>
+    <h1>${esc(g.title)}</h1>
+    <div class="completion"><span id="answered">${answeredCount(q)}</span> dari ${q.total} terjawab
+    <progress id="answerProgress" max="${q.total}" value="${answeredCount(q)}" aria-label="Pertanyaan terjawab"></progress></div>
+    <p>Jawab sesuai pengalamanmu. Lewati bagian yang belum ingin kamu jawab. Hindari nama asli dan informasi pribadi.</p>
+    <small>Jawaban hanya ada di tab ini sampai kamu keluar atau memuat ulang halaman. Pertanyaan kosong akan dilewati.</small>
+    ${g.questions
+      .map((item, i) => {
+        const a = q.answers[item.id] || {}
+        const heading = previous !== item.section ? `<h2>${esc(item.section)}</h2>` : ''
+        previous = item.section
+        return `${heading}<fieldset class="question" data-item="${item.id}">
+        <legend>${start + i + 1}. ${esc(item.text)}</legend>
+        ${item.options ? `<div class="answers">${item.options.map((label, k) => `<label><input type="radio" name="${item.id}" value="${k}" ${a.value === k ? 'checked' : ''}>${esc(label)}</label>`).join('')}</div>` : ''}
+        ${!item.options || item.kind === 'other' ? `<input aria-label="Jawaban ${start + i + 1}" type="${item.kind === 'count' ? 'number' : 'text'}" min="0" max="999" maxlength="300" placeholder="${item.kind === 'count' ? 'Jumlah siswa' : item.id === 'long-13' ? 'Sebutkan peran tanpa nama' : 'Isian singkat (opsional)'}" value="${esc(a.text)}">` : ''}
+        ${btn('skipItem', 'Lewati', '', 'inline', item.id)}
+      </fieldset>`
+      })
+      .join('')}
+    <div class="spread">${q.page ? btn('quizBack', 'Sebelumnya', 'ChevronLeft', 'inline') : btn('quizExit', 'Keluar', '', 'inline')}
+    ${btn('quizNext', q.page + 1 === q.groups.length ? 'Lihat ringkasan' : 'Selanjutnya', 'ChevronRight')}</div></section></div>`
+}
+function answeredCount(q) {
+  return Object.values(q.answers).filter((a) => a.value != null || a.text).length
+}
+function updateProgress() {
+  const n = answeredCount(state.quiz)
+  qs('#answered').textContent = n
+  qs('#answerProgress').value = n
+}
+document.addEventListener('input', (e) => {
+  const box = e.target.closest('fieldset[data-item]')
+  if (!box || !state.quiz) return
+  const a = (state.quiz.answers[box.dataset.item] ??= {})
+  if (e.target.type === 'radio') a.value = Number(e.target.value)
+  else a.text = e.target.value.trim()
+  updateProgress()
+})
+forms.unlock = async (data) => {
+  const { id, groups } = await api('unlock', { token: data.get('token') })
+  state.quiz = { id, groups, page: 0, answers: {}, total: groups.reduce((n, g) => n + g.questions.length, 0) }
+  render()
+}
+actions.skipItem = (id, button) => {
+  delete state.quiz.answers[id]
+  button
+    .closest('fieldset')
+    .querySelectorAll('input')
+    .forEach((input) => {
+      if (input.type === 'radio') input.checked = false
+      else input.value = ''
+    })
+  updateProgress()
+  notify('Pertanyaan dilewati.')
+}
+actions.quizBack = () => {
+  state.quiz.page--
+  render()
+}
+actions.quizExit = () =>
+  dialog(
+    'Keluar dari Mental Mapping?',
+    `<p>Jawaban di tab ini akan dihapus.</p><div class="row">${btn('close', 'Kembali', '', 'button soft')}${btn('quizEnd', 'Keluar')}</div>`
+  )
+actions.quizEnd = () => {
+  state.quiz = null
+  go('siswa')
+}
+function summarize(q) {
+  const subjects = new Set()
+  let count = 0
+  for (const item of q.groups.flatMap((g) => g.questions)) {
+    const a = q.answers[item.id]
+    if (!a || (!a.text && a.value == null)) continue
+    count++
+    // An affirmative experience suggests support. Context, helping and uncertainty are never scored.
+    if (
+      item.category &&
+      ((item.kind === 'scale' && a.value > 0) || (['yes', 'other'].includes(item.kind) && a.value === 1))
+    )
+      subjects.add(item.category)
+  }
+  const labels = {
+    self: 'pengalaman tidak nyaman yang kualami',
+    witness: 'kejadian yang kusaksikan',
+    reflect: 'cara memperbaiki sikapku terhadap teman'
+  }
+  return {
+    count,
+    subjects: [...subjects],
+    summary: subjects.size
+      ? 'Aku ingin membahas ' + [...subjects].map((k) => labels[k]).join(' serta ') + '.'
+      : 'Aku ingin membahas perasaan dan dukungan di sekolah.'
+  }
+}
+actions.quizNext = async () => {
+  const q = state.quiz
+  const invalid = qs('.question input:invalid')
+  if (invalid?.reportValidity) {
+    invalid.reportValidity()
+    return
+  }
+  if (q.page + 1 < q.groups.length) {
+    q.page++
+    return render()
+  }
+  const result = summarize(q)
+  if (!result.count) return notify('Semua jawaban kosong. Kamu bisa kembali atau keluar tanpa mengirim.')
+  await api('finish', { id: q.id })
+  q.result = result
+  q.answers = {}
+  if (state.schedule) state.schedule.done = true
+  render()
+}
+function mappingResult(q) {
+  const { summary, count, subjects } = q.result
+  return `<section class="narrow panel stack">${heading('Terima kasih sudah bercerita.', count + ' dari ' + q.total + ' pertanyaan terjawab.')}
+    <p>Ini refleksi pribadi. Kamu tetap bisa meminta bantuan kapan saja.</p>
+    ${subjects.includes('self') ? notice('Jika ada yang menyakitimu, cari orang dewasa yang kamu percaya. Kamu bisa memakai Berani Lapor.', 'HandHeart') : ''}
+    ${subjects.includes('witness') ? notice('Untuk membantu teman, jaga ceritanya dan laporkan kejadian yang kamu lihat.', 'Eye') : ''}
+    ${subjects.includes('reflect') ? notice('Hentikan tindakan yang membuat teman tidak nyaman. Bicarakan langkah perbaikan dengan Guru BK.', 'BookHeart') : ''}
+    <h2>Pesan untuk Guru BK</h2><p>Hanya nama akun dan pesan berikut yang dibagikan jika kamu memilih untuk mengirim.</p>
+    <blockquote>${esc(summary)}</blockquote>
+    ${q.sent ? notice('Pesan sudah dibagikan ke Guru BK.', 'Check') : btn('quizShare', 'Bagikan ringkasan ke Guru BK', 'Send')}
+    <div class="row">${subjects
+      .filter((k) => k !== 'reflect')
+      .map((k) =>
+        btn(
+          'reportAs',
+          k === 'witness' ? 'Berani Lapor sebagai saksi' : 'Berani Lapor untuk diriku',
+          'Megaphone',
+          'button soft',
+          k
+        )
+      )
+      .join('')}</div>
+    ${nextSteps([
+      ['sigi', 'SIGI Chat', 'MessagesSquare'],
+      ['belajar', 'Buka e-modul', 'BookOpen']
+    ])}
+    ${btn('quizEnd', 'Selesai', '', 'inline')}</section>`
+}
+actions.quizShare = async () => {
+  const q = state.quiz
+  await api('share', { id: q.id, summary: q.result.summary, consent: true })
+  q.sent = true
+  render()
+}

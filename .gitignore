@@ -7,3 +7,6 @@ coverage/
 playwright-report/
 test-results/
 .openai/
+data/
+*.sqlite*
+*.db
