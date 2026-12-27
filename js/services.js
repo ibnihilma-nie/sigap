@@ -18,7 +18,7 @@ async function api(op, body) {
     )
     payload = await res.json()
   } catch {
-    throw new Error('Server SIGAP belum terhubung. Jalankan npm start lalu buka alamat server SIGAP.')
+    throw new Error('SIGAP belum bisa terhubung ke server. Coba lagi atau hubungi pengelola sekolah.')
   }
   if (!res.ok) {
     if (res.status === 401 && state.user) location.reload()
@@ -93,9 +93,15 @@ function joinForm() {
 forms.join = async (data) => {
   await save('join', { code: data.get('code') }, 'Sekolah terhubung.')
 }
-function fileData(file) {
+async function fileData(file, kind = 'pdf') {
   if (!file?.name) return null
   if (file.size > 5242880) throw new Error('Ukuran maksimal 5 MB.')
+  // A 2.5 MiB part fits under the Vercel request cap even with base64 encoding.
+  if (file.size <= 2621440) return encodeFile(file)
+  const { ticket } = await api('upload-part', { kind, part: await encodeFile(file.slice(0, 2621440)) })
+  return { ticket, rest: await encodeFile(file.slice(2621440)) }
+}
+function encodeFile(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onerror = () => reject(new Error('Berkas gagal dibaca.'))

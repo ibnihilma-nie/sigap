@@ -1,5 +1,4 @@
 'use strict'
-const { DatabaseSync } = require('node:sqlite')
 const { randomBytes, scrypt, createHash, timingSafeEqual } = require('node:crypto')
 const derive = require('node:util').promisify(scrypt)
 const groups = require('./mapping')
@@ -14,7 +13,7 @@ const dateLabel = (d) =>
     timeZone: 'Asia/Jakarta'
   })
 function check(ok, message = 'Data tidak valid.', status = 400) {
-  if (!ok) throw Object.assign(new Error(message), { status })
+  if (!ok) throw Object.assign(new Error(message), { status, sigap: true })
 }
 function str(s, max, min = 1) {
   check(typeof s === 'string' && s.trim().length >= min && s.length <= max, 'Periksa kembali isianmu.')
@@ -37,7 +36,7 @@ function date(d) {
 function access(ok) {
   check(ok, 'Kamu tidak memiliki akses untuk tindakan ini.', 403)
 }
-async function hash(password, salt) {
+function validatePassword(password) {
   check(
     typeof password === 'string' &&
       password.length >= 10 &&
@@ -45,9 +44,13 @@ async function hash(password, salt) {
       password.trim().length >= 10,
     'Gunakan 10–128 karakter untuk kata sandi.'
   )
+}
+async function hash(password, salt) {
+  validatePassword(password)
   return derive(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 })
 }
 async function openStore(filename, adminPassword) {
+  const { DatabaseSync } = require('node:sqlite')
   const db = new DatabaseSync(filename)
   const get = (sql, ...params) => db.prepare(sql).get(...params)
   const all = (sql, ...params) => db.prepare(sql).all(...params)
@@ -72,28 +75,80 @@ async function openStore(filename, adminPassword) {
     CREATE TABLE IF NOT EXISTS reflections (schedule TEXT, owner INTEGER REFERENCES users, school INTEGER, completed INTEGER DEFAULT 0, summary TEXT, shared TEXT, PRIMARY KEY(schedule,owner));
     CREATE TABLE IF NOT EXISTS consultations (id TEXT PRIMARY KEY, school INTEGER, owner INTEGER REFERENCES users, topic TEXT, date TEXT, time TEXT, confirmed INTEGER DEFAULT 0);
     CREATE TABLE IF NOT EXISTS enrollments (material TEXT, owner INTEGER REFERENCES users, PRIMARY KEY(material,owner));
+    CREATE TABLE IF NOT EXISTS upload_parts (id TEXT PRIMARY KEY,owner INTEGER REFERENCES users,kind TEXT,expires INTEGER,part BLOB,UNIQUE(owner,kind));
   `)
-  if (adminPassword && !get("SELECT id FROM users WHERE role='admin'")) {
+  const store = makeStore({ get, all, run })
+  await store.bootstrap(adminPassword)
+  let pending = Promise.resolve()
+  // Serialize SQLite transactions across async password hashing.
+  function transaction(work) {
+    const result = pending.then(async () => {
+      db.exec('BEGIN IMMEDIATE')
+      try {
+        const value = await work(store)
+        db.exec('COMMIT')
+        return value
+      } catch (e) {
+        db.exec('ROLLBACK')
+        throw e
+      }
+    })
+    pending = result.catch(() => {})
+    return result
+  }
+  return { transaction, close: () => db.close() }
+}
+
+function makeStore({ get, run, all }, identity, cleanup = []) {
+  async function createAccount(login, name, password, role, school) {
+    validatePassword(password)
+    if (identity) {
+      const user = await identity.create(password)
+      cleanup.push(user.id)
+      return (
+        await get(
+          'INSERT INTO users(login,name,auth_id,auth_email,role,school) VALUES(?,?,?,?,?,?) RETURNING id',
+          login,
+          name,
+          user.id,
+          user.email,
+          role,
+          school
+        )
+      ).id
+    }
     const salt = code(16)
-    run(
-      "INSERT INTO users(login,name,salt,password,role) VALUES('admin','Admin',?,?,'admin')",
-      salt,
-      await hash(adminPassword, salt)
-    )
+    return (
+      await get(
+        'INSERT INTO users(login,name,salt,password,role,school) VALUES(?,?,?,?,?,?) RETURNING id',
+        login,
+        name,
+        salt,
+        await hash(password, salt),
+        role,
+        school
+      )
+    ).id
+  }
+  async function bootstrap(adminPassword) {
+    if (adminPassword && !(await get("SELECT id FROM users WHERE role='admin'"))) {
+      await createAccount('admin', 'Admin', adminPassword, 'admin', null)
+    }
   }
   function session(key) {
     return get(
-      `SELECT u.id,u.name,u.role,u.school,u.skin,s.name AS schoolName,s.plan
+      `SELECT u.id,u.name,u.role,u.school,u.skin,s.name AS "schoolName",s.plan
       FROM sessions x JOIN users u ON x.owner=u.id LEFT JOIN schools s ON u.school=s.id
       WHERE x.key=? AND x.expires>? AND u.active=1 AND (u.school IS NULL OR s.status='active')`,
       digest(key),
       Date.now()
     )
   }
-  function findSchool(token, teacher = false) {
-    const field = teacher ? 'invite' : 'member'
-    const school = get(
-      "SELECT id FROM schools WHERE status='active' AND " + field + '=?',
+  async function findSchool(token, teacher = false) {
+    const school = await get(
+      teacher
+        ? "UPDATE schools SET invite=NULL WHERE status='active' AND invite=? RETURNING id"
+        : "SELECT id FROM schools WHERE status='active' AND member=?",
       str(token, 32).toUpperCase()
     )
     check(school, 'Kode sekolah atau undangan tidak berlaku.')
@@ -102,78 +157,70 @@ async function openStore(filename, adminPassword) {
   async function auth(register, b) {
     const name = str(b.name, 48, 2).normalize('NFKC').replace(/\s+/g, ' ')
     const login = name.toLowerCase()
-    const found = get('SELECT * FROM users WHERE login=?', login)
-    const salt = register ? code(16) : found?.salt || code(16)
-    const password = await hash(b.password, salt)
+    validatePassword(b.password)
+    const found = await get('SELECT * FROM users WHERE login=?', login)
     let id
     if (register) {
       check(
-        login !== 'admin' && !get('SELECT id FROM users WHERE login=?', login),
+        login !== 'admin' && !found,
         'Nama pengguna sudah dipakai. Tambahkan angka atau pilih nama lain.',
         409
       )
       const role = oneOf(b.role, ['siswa', 'keluarga', 'bk'])
-      const school = role === 'bk' || b.code ? findSchool(b.code, role === 'bk') : null
-      id = run(
-        'INSERT INTO users(login,name,salt,password,role,school) VALUES(?,?,?,?,?,?)',
-        login,
-        name,
-        salt,
-        password,
-        role,
-        school
-      ).lastInsertRowid
-      if (role === 'bk') run('UPDATE schools SET invite=NULL WHERE id=?', school)
+      const school = role === 'bk' || b.code ? await findSchool(b.code, role === 'bk') : null
+      id = await createAccount(login, name, b.password, role, school)
     } else {
-      check(
-        found &&
-          timingSafeEqual(password, found.password) &&
-          found.active &&
-          (!found.school || get("SELECT id FROM schools WHERE id=? AND status='active'", found.school)),
-        'Nama atau kata sandi salah, atau akses nonaktif.',
-        401
-      )
+      const active =
+        found?.active &&
+        (!found.school || (await get("SELECT id FROM schools WHERE id=? AND status='active'", found.school)))
+      const valid = identity
+        ? active && (await identity.verify(found, b.password))
+        : timingSafeEqual(
+            await hash(b.password, found?.salt || code(16)),
+            found?.password || Buffer.alloc(64)
+          )
+      check(active && valid, 'Nama atau kata sandi salah, atau akses nonaktif.', 401)
       id = found.id
     }
     const key = code(32)
-    run('DELETE FROM sessions WHERE expires<=?', Date.now())
-    run('INSERT INTO sessions VALUES(?,?,?)', digest(key), id, Date.now() + 8 * 3600000)
+    await run('DELETE FROM sessions WHERE expires<=?', Date.now())
+    await run('INSERT INTO sessions VALUES(?,?,?)', digest(key), id, Date.now() + 8 * 3600000)
     return key
   }
-  function snapshot(u) {
+  async function snapshot(u) {
     const data = {
       user: u || null,
       today: day(),
-      partners: all(
+      partners: await all(
         "SELECT name,city FROM schools WHERE listed=1 AND status='active' AND plan='premium' ORDER BY name"
       ),
-      hidden: JSON.parse(get("SELECT value FROM settings WHERE key='hidden'")?.value || '[]')
+      hidden: JSON.parse((await get("SELECT value FROM settings WHERE key='hidden'"))?.value || '[]')
     }
     if (!u) return data
     const { role, school, id } = u
     if (role === 'admin') {
-      data.schools = all('SELECT * FROM schools ORDER BY id DESC')
-      data.accounts = all(
-        'SELECT u.id,u.name,u.role,u.active,s.name AS schoolName FROM users u LEFT JOIN schools s ON s.id=u.school ORDER BY u.id DESC'
+      data.schools = await all('SELECT * FROM schools ORDER BY id DESC')
+      data.accounts = await all(
+        `SELECT u.id,u.name,u.role,u.active,s.name AS "schoolName" FROM users u LEFT JOIN schools s ON s.id=u.school ORDER BY u.id DESC`
       )
     }
     if (['siswa', 'keluarga'].includes(role)) {
-      data.chats = all(
+      data.chats = await all(
         'SELECT id,updated FROM chats WHERE owner=? ORDER BY updated DESC LIMIT ?',
         id,
         u.plan === 'premium' ? 20 : 1
       )
     }
     if (role === 'bk') {
-      data.member = get('SELECT member FROM schools WHERE id=?', school).member
+      data.member = (await get('SELECT member FROM schools WHERE id=?', school)).member
       data.groups = groups.map((g) => ({ id: g.id, title: g.title, count: g.questions.length }))
-      data.checks = all(
+      data.checks = await all(
         'SELECT u.name,r.summary,r.shared AS date FROM reflections r JOIN users u ON r.owner=u.id WHERE r.school=? AND r.summary IS NOT NULL ORDER BY r.rowid DESC',
         school
       )
     }
     if (school && ['bk', 'siswa'].includes(role)) {
-      const s = get('SELECT * FROM schedules WHERE school=?', school)
+      const s = await get('SELECT * FROM schedules WHERE school=?', school)
       if (s) {
         const chosen = groups.filter((g) => JSON.parse(s.groupsJson).includes(g.id))
         data.schedule = {
@@ -186,25 +233,25 @@ async function openStore(filename, adminPassword) {
         }
         if (role === 'bk') data.schedule.token = s.token
         else
-          data.schedule.done = !!get(
-            'SELECT completed FROM reflections WHERE schedule=? AND owner=?',
-            s.id,
-            id
+          data.schedule.done = !!(
+            await get('SELECT completed FROM reflections WHERE schedule=? AND owner=?', s.id, id)
           )?.completed
       }
-      data.reports = all(
-        `SELECT r.id,r.data,u.name FROM reports r JOIN users u ON u.id=r.owner
+      data.reports = (
+        await all(
+          `SELECT r.id,r.data,u.name FROM reports r JOIN users u ON u.id=r.owner
         WHERE r.school=? AND (?='bk' OR r.owner=?) ORDER BY r.rowid DESC`,
-        school,
-        role,
-        id
+          school,
+          role,
+          id
+        )
       ).map((r) => {
         const details = JSON.parse(r.data)
         return { ...details, id: r.id, own: role === 'siswa', name: details.anon ? 'Tanpa nama' : r.name }
       })
     }
     if (school && ['bk', 'keluarga'].includes(role)) {
-      data.appointments = all(
+      data.appointments = await all(
         `SELECT c.id,c.topic,c.date,c.time,c.confirmed,u.name FROM consultations c JOIN users u ON u.id=c.owner
         WHERE c.school=? AND (?='bk' OR c.owner=?) ORDER BY c.date,c.time`,
         school,
@@ -212,17 +259,30 @@ async function openStore(filename, adminPassword) {
         id
       )
     }
-    data.materials = all(
-      `SELECT id,school,title,body,url,pdf IS NOT NULL AS hasPdf,seminar,hidden FROM materials
+    data.materials = await all(
+      `SELECT id,school,title,body,url,pdf IS NOT NULL AS "hasPdf",seminar,hidden FROM materials
       WHERE (?='admin' OR ((school IS NULL OR school=?) AND (hidden=0 OR (?='bk' AND school=?)))) ORDER BY rowid DESC`,
       role,
       school,
       role,
       school
     )
-    data.events = all('SELECT material FROM enrollments WHERE owner=?', id).map((e) => e.material)
+    data.events = (await all('SELECT material FROM enrollments WHERE owner=?', id)).map((e) => e.material)
     return data
   }
-  return { db, get, all, run, session, findSchool, auth, snapshot }
+  return { get, all, run, session, findSchool, auth, snapshot, bootstrap, postgres: !!identity }
 }
-module.exports = { openStore, groups, code, digest, day, dateLabel, date, str, oneOf, check, access }
+module.exports = {
+  makeStore,
+  openStore,
+  groups,
+  code,
+  digest,
+  day,
+  dateLabel,
+  date,
+  str,
+  oneOf,
+  check,
+  access
+}

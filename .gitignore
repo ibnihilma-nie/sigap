@@ -10,3 +10,6 @@ test-results/
 data/
 *.sqlite*
 *.db
+
+dist/
+.vercel/

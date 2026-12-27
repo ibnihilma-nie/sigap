@@ -73,7 +73,7 @@ forms.report=async data=>{
   if((d.index===2&&!d.story)||(d.index===3&&!d.place))return notify('Isi dulu bagian ini.')
   if(d.index<6){d.index++;return render()}
   if(!data.has('agree'))return
-  const {id}=await api('report',{...d,evidence:await fileData(d.evidence),anon:d.visibility===privacy[0],agree:true})
+  const {id}=await api('report',{...d,evidence:await fileData(d.evidence,'evidence'),anon:d.visibility===privacy[0],agree:true})
   state.lastCase=id;state.draft=null
   await refresh()
   go('riwayat')

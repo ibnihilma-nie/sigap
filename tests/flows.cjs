@@ -1,0 +1,429 @@
+'use strict'
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const vm = require('node:vm')
+const { randomBytes } = require('node:crypto')
+const { createServer } = require('../server/index')
+const { day, groups } = require('../server/store')
+const root = path.resolve(__dirname, '..')
+const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8')
+const scripts = [...index.matchAll(/<script defer src="\.\/([^"]+)"/g)].map((m) => m[1])
+const password = randomBytes(16).toString('hex')
+module.exports = function exerciseFlows(provision) {
+  let server, base
+
+  test.before(async () => {
+    const database = provision ? await provision(password) : null
+    server = await createServer({ database, filename: ':memory:', adminPassword: password })
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+    base = 'http://127.0.0.1:' + server.address().port
+  })
+  test.after(() => server.close())
+
+  // Each cookie jar represents one browser. Exercise client handlers against a real server.
+  async function browser() {
+    let cookie = ''
+    const http = async (url, opts = {}) => {
+      const res = await fetch(base + url, { ...opts, headers: { ...opts.headers, cookie, Origin: base } })
+      if (res.headers.has('set-cookie')) {
+        const set = res.headers.get('set-cookie')
+        assert.match(set, /HttpOnly; SameSite=Lax/)
+        cookie = set.split(';')[0]
+      }
+      return res
+    }
+    const node = () => ({
+      dataset: {},
+      classList: { add() {}, remove() {} },
+      focus() {},
+      scrollIntoView() {},
+      toggleAttribute() {},
+      showModal() {
+        this.open = true
+      },
+      close() {
+        this.open = false
+      }
+    })
+    const nodes = { app: node(), modal: node() }
+    const document = {
+      getElementById: (id) => nodes[id] || node(),
+      querySelector: () => node(),
+      addEventListener() {}
+    }
+    const location = { hash: '' }
+    const change = (_, __, hash) => (location.hash = hash)
+    const ctx = vm.createContext({
+      document,
+      location,
+      fetch: http,
+      URLSearchParams,
+      window: { scrollTo() {}, addEventListener() {} },
+      history: { pushState: change, replaceState: change },
+      clearTimeout() {},
+      setTimeout() {}
+    })
+    const run = (code) => vm.runInContext(code, ctx)
+    for (const file of scripts)
+      await vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), ctx, { filename: file })
+    const post = (op, data) => run('api(' + JSON.stringify(op) + ',' + JSON.stringify(data) + ')')
+    const submit = (form, data) =>
+      run('forms.' + form + '(new URLSearchParams(' + JSON.stringify(data) + '))')
+    const register = (name, role, code = '') => submit('register', { name, role, code, password })
+    const html = () => nodes.app.innerHTML
+    const go = (route) => {
+      run('go(' + JSON.stringify(route) + ')')
+      return html()
+    }
+    return {
+      run,
+      post,
+      submit,
+      register,
+      http,
+      html,
+      go,
+      state: run('state'),
+      refresh: () => run('refresh()')
+    }
+  }
+  function validate(b) {
+    const html = b.html()
+    assert.match(html, /<main /)
+    assert.doesNotMatch(html, /simulasi|contoh|(before|during|after) bullying|undefined|\bNaN\b/i)
+    for (const [, key] of html.matchAll(/data-action="([^"]+)"/g))
+      assert.equal(b.run('typeof actions["' + key + '"]'), 'function', key)
+    for (const [, key] of html.matchAll(/data-form="([^"]+)"/g))
+      assert.equal(b.run('typeof forms["' + key + '"]'), 'function', key)
+    for (const [, key] of html.matchAll(/href="#([^"]+)"/g))
+      assert.ok(
+        b.run('[...Object.keys(pages),...publicRoutes,"masuk","daftar"].includes("' + key + '")'),
+        key
+      )
+  }
+  const report = {
+    role: 'Aku menyaksikannya',
+    type: 'Verbal',
+    story: 'Pesan untuk BK',
+    place: 'Kelas',
+    safety: 'Aku tidak yakin',
+    anon: true,
+    agree: true
+  }
+  const pdf = Buffer.from('%PDF-1.7\n%%EOF').toString('base64')
+  const schoolData = {
+    name: 'Sekolah satu',
+    city: 'Bogor',
+    email: 'bk@example.test',
+    contact: 'Petugas',
+    listed: true,
+    plan: 'premium'
+  }
+
+  test('Static bundle, landing page and private server files', async () => {
+    const b = await browser()
+    for (const [, file] of index.matchAll(/(?:href|src)="\.\/(.*?)"/g))
+      assert.equal((await b.http('/' + file)).status, 200)
+    for (const file of ['sigi.webp', 'sekolah.webp', 'inter.woff2', 'poppins.woff2'])
+      assert.ok(fs.statSync(path.join(root, 'assets', file)).size > 1000)
+    for (const file of ['/server/mapping.js', '/data/sigap.sqlite', '/.env', '/server/index.js'])
+      assert.equal((await b.http(file)).status, 404)
+    for (const route of [...b.run('publicRoutes'), 'masuk', 'daftar', 'sigi']) {
+      b.go(route)
+      validate(b)
+    }
+    assert.equal(b.run('modules.filter(m=>m.url?.startsWith("https://drive.google.com/")).length'), 3)
+    assert.match(b.go('kasus'), /Nama pengguna/)
+    await assert.rejects(b.post('schedule', {}))
+    assert.equal((await b.http('/api/apply', { method: 'POST', body: '{}' })).status, 403)
+  })
+  test('Guided conversations, contextual actions and urgent support', async () => {
+    const b = await browser()
+    b.go('sigi')
+    assert.ok(
+      b.run(
+        'Object.values(flows).every(([,buttons])=>buttons.every(([,dest])=>flows[dest]||pages[dest]||actions[dest]||dest==="safe"))'
+      )
+    )
+    for (const key of ['self', 'witness', 'story', 'reflect']) {
+      await b.run('reply("' + key + '","Mulai")')
+      assert.equal(b.run('flows[state.step][1]===safeOptions'), true)
+      await b.run('actions.answer(2)')
+      assert.equal(b.state.step, 'danger')
+      assert.doesNotMatch(b.run('chatBody()'), /data-action="reportAs"/)
+      await b.run('actions.answer(2)')
+      assert.equal(b.state.step, key + 'Next')
+    }
+    for (const msg of [
+      'Aku tidak aman',
+      'Tolong',
+      'Aku diancam',
+      'Aku sedang dipukul',
+      'aku nggak merasa aman'
+    ]) {
+      assert.equal(b.run('interpret("' + msg + '")'), 'danger')
+    }
+    await b.run('reply("start","<img src=x>")')
+    assert.ok(!b.run('chatBody().includes("<img src=x>")'))
+    assert.equal(b.run('interpret("teman saya sering diganggu")'), 'witness')
+    assert.equal(b.run('interpret("saya jadi korban")'), 'self')
+    assert.equal(b.run('interpret("aku ikut menertawakan teman")'), 'reflect')
+    assert.equal(b.state.reports.length, 0)
+  })
+  test('Free accounts, authentication, privacy and session expiry on logout', async () => {
+    const b = await browser()
+    await assert.rejects(b.register('Admin', 'admin'))
+    await assert.rejects(b.register('Guru palsu', 'bk', 'bad'))
+    await b.register('Siswa <uji>', 'siswa')
+    assert.match(b.html(), /Siswa &lt;uji&gt;/)
+    assert.doesNotMatch(b.go('admin'), /Pengelolaan SIGAP/)
+    await assert.rejects(b.post('skin', { skin: 'mint' }))
+    await assert.rejects(b.post('school', { id: 1, action: 'premium', confirm: true }))
+    await assert.rejects(b.post('report', report))
+    b.go('sigi')
+    await b.run('actions.answer(1)')
+    const first = b.state.thread.id
+    await b.run('actions.fresh();actions.answer(0)')
+    assert.equal(b.state.threads.length, 1)
+    await assert.rejects(b.post('thread', { id: first }))
+    await b.post('logout', {})
+    assert.equal((await b.run("api('state')")).user, null)
+    await assert.rejects(b.post('thread', { id: b.state.thread.id }))
+    await assert.rejects(b.post('login', { name: 'Siswa <uji>', password: 'wrong-password' }))
+    await b.submit('login', { name: 'siswa <uji>', password })
+    assert.equal(b.state.path, 'self')
+  })
+  test('All four portals with independent schools and real API requests', async (t) => {
+    const admin = await browser(),
+      bk = await browser(),
+      student = await browser(),
+      other = await browser(),
+      family = await browser(),
+      second = await browser()
+    await admin.submit('login', { name: 'admin', password })
+    for (const data of [schoolData, { ...schoolData, name: 'Sekolah dua', listed: false }]) {
+      await student.post('apply', data)
+    }
+    assert.equal((await student.run("api('state')")).partners.length, 0)
+    await admin.refresh()
+    for (const s of admin.state.schools)
+      await admin.post('school', { id: s.id, action: 'premium', confirm: true })
+    await admin.refresh()
+    assert.equal(admin.state.partners.length, 1)
+    const [school2, school] = admin.state.schools
+    await bk.register('Guru sekolah', 'bk', school.invite)
+    await assert.rejects(other.register('Lain', 'bk', school.invite))
+    await second.register('Guru lain', 'bk', school2.invite)
+    await family.register('Wali', 'keluarga', school.member)
+    await other.register('Siswa lain', 'siswa')
+    await other.post('join', { code: school.member })
+    await other.refresh()
+    student.go('sigi')
+    await student.run('reply("witness","Melihat");reply("safe","Aman")')
+    assert.match(student.run('chatBody()'), /Berani Lapor sebagai saksi/)
+    student.run('actions.reportAs("witness")')
+    student.go('daftar')
+    await student.register('Pengguna baru', 'siswa', school.member)
+    assert.equal(student.state.draft.role, report.role)
+    assert.equal(student.state.chats.length, 0)
+    await t.test('Routes, menus, actions and forms render for each role', () => {
+      for (const b of [admin, bk, student, family]) {
+        for (const route of b.run('menus[state.role].map(m=>m[0])')) {
+          b.go(route)
+          validate(b)
+        }
+      }
+    })
+    await t.test('Premium history and skin are isolated per account', async () => {
+      student.go('sigi')
+      await student.run('actions.answer(1)')
+      const first = student.state.thread.id
+      await student.run('actions.answer(0)')
+      await student.run('actions.fresh();actions.answer(3)')
+      assert.equal(student.state.threads.length, 2)
+      await student.run('actions.resume("' + first + '")')
+      assert.equal(student.state.step, 'witnessNext')
+      await student.run('actions.chooseSkin("mint")')
+      await student.refresh()
+      assert.equal(student.state.skin, 'mint')
+      for (const b of [bk, other, family, admin, second])
+        await assert.rejects(b.post('thread', { id: first }))
+      await student.post('delete-chat', { id: first })
+      await assert.rejects(student.post('thread', { id: first }))
+    })
+    await t.test('Token, WIB reminder, all 86 questions and opt-in summary', async () => {
+      const selected = groups.map((g) => g.id)
+      assert.deepEqual(
+        groups.map((g) => g.questions.length),
+        [32, 15, 14, 25]
+      )
+      assert.equal(new Set(groups.flatMap((g) => g.questions.map((q) => q.id))).size, 86)
+      const schedule = { start: day(3), end: day(4), groups: selected }
+      await assert.rejects(student.post('schedule', schedule))
+      await bk.post('schedule', schedule)
+      await bk.refresh()
+      await student.refresh()
+      assert.match(student.go('siswa'), /H-3 Tes Mental Mapping mu!/)
+      assert.equal(student.state.schedule.token, undefined)
+      assert.doesNotMatch(JSON.stringify(student.state.schedule), /mengejek/)
+      const old = bk.state.schedule
+      await assert.rejects(student.post('unlock', { token: old.token }))
+      await bk.post('schedule', { ...schedule, start: day(), replace: old.id })
+      await bk.refresh()
+      await student.refresh()
+      await assert.rejects(student.post('unlock', { token: old.token }))
+      await assert.rejects(student.post('finish', { id: bk.state.schedule.id }))
+      await assert.rejects(family.post('unlock', { token: bk.state.schedule.token }))
+      student.go('kuesioner')
+      await student.submit('unlock', { token: bk.state.schedule.token })
+      const q = student.state.quiz
+      assert.equal(q.total, 86)
+      q.answers = {
+        'short-15': { value: 3 },
+        'long-13': { text: 'Jangan dibagikan' },
+        'long-1': { value: 2 }
+      }
+      assert.equal(student.run('summarize(state.quiz).subjects.length'), 0)
+      q.answers['long-12'] = { value: 1 }
+      for (const count of [32, 15, 14, 25]) {
+        assert.equal((student.html().match(/<fieldset/g) || []).length, count)
+        await student.run('actions.quizNext()')
+      }
+      assert.match(student.html(), /Berani Lapor sebagai saksi/)
+      await bk.refresh()
+      assert.equal(bk.state.checks.length, 0)
+      await student.run('actions.quizShare()')
+      await assert.rejects(student.run('actions.quizShare()'))
+      await bk.refresh()
+      await second.refresh()
+      assert.equal(bk.state.checks.length, 1)
+      assert.equal(second.state.checks.length, 0)
+      assert.doesNotMatch(JSON.stringify(bk.state.checks), /Jangan dibagikan|answers/)
+      await assert.rejects(student.post('unlock', { token: bk.state.schedule.token }))
+    })
+    await t.test('Reports, hidden identities, attachments and follow-up stay in school', async () => {
+      await assert.rejects(student.post('report', { ...report, agree: false }))
+      const { id } = await student.post('report', { ...report, evidence: pdf })
+      await bk.refresh()
+      assert.equal(bk.state.reports[0].name, 'Tanpa nama')
+      assert.equal(bk.state.reports[0].owner, undefined)
+      assert.equal((await bk.http('/api/evidence/' + id)).status, 200)
+      const review = {
+        id,
+        status: 'Ditinjau',
+        date: day(1),
+        time: '09:30',
+        note: 'Pesan tinjauan',
+        referral: true
+      }
+      for (const b of [family, other, second, admin]) {
+        assert.equal((await b.http('/api/evidence/' + id)).status, 403)
+        await assert.rejects(b.post('review', review))
+        assert.doesNotMatch(JSON.stringify(await b.run("api('state')")), /Pesan untuk BK/)
+      }
+      await bk.post('review', review)
+      await student.refresh()
+      assert.match(student.go('riwayat'), /Pesan tinjauan/)
+      assert.match(student.go('pendampingan'), /09:30/)
+    })
+    await t.test('BK materials, PDF access, YouTube and school seminar', async () => {
+      const item = { title: 'E-modul', pdf, url: 'https://youtu.be/NhFZfIh5mZ4' }
+      await assert.rejects(student.post('material', item))
+      await assert.rejects(bk.post('material', { ...item, url: 'https://example.org/v' }))
+      await assert.rejects(bk.post('material', { ...item, pdf: 'YWFh' }))
+      await bk.post('material', item)
+      await student.refresh()
+      const m = student.run('modules.at(-1)')
+      assert.match(m.url, /www.youtube.com\/watch/)
+      assert.equal((await student.http('/api/module/' + m.id)).status, 200)
+      assert.equal((await second.http('/api/module/' + m.id)).status, 403)
+      await bk.post('toggle-material', { id: m.id })
+      assert.equal((await student.http('/api/module/' + m.id)).status, 403)
+      await bk.post('material', { title: 'Lokakarya', body: 'Aula', seminar: day(2) })
+      await family.refresh()
+      await family.run('actions.event(modules.at(-1).id)')
+      assert.equal(family.state.events.size, 1)
+    })
+    await t.test(
+      'A 5 MiB file survives the Vercel request split, with an owner-bound single-use ticket',
+      async () => {
+        const part = Buffer.alloc(2621440, 'a')
+        part.write('%PDF-1.7')
+        const tail = Buffer.alloc(2621440, 'b')
+        tail.write('%%EOF', tail.length - 5)
+        const request = { kind: 'pdf', part: part.toString('base64') }
+        await assert.rejects(student.post('upload-part', request))
+        const { ticket } = await bk.post('upload-part', request)
+        const body = { title: 'PDF 5 MiB', pdf: { ticket, rest: tail.toString('base64') } }
+        assert.ok(Buffer.byteLength(JSON.stringify(body)) < 4500000)
+        await assert.rejects(second.post('material', body))
+        await bk.post('material', body)
+        await assert.rejects(bk.post('material', body))
+        await student.refresh()
+        const file = student.run('modules.find(m=>m.title==="PDF 5 MiB")')
+        const result = await student.http('/api/module/' + file.id)
+        const bytes = Buffer.from(await result.arrayBuffer())
+        assert.equal(bytes.length, 5242880)
+        assert.ok(bytes.equals(Buffer.concat([part, tail])))
+        assert.equal((await second.http('/api/module/' + file.id)).status, 403)
+      }
+    )
+    await t.test('Family requests, BK confirms, administrator revokes access', async () => {
+      await family.submit('consult', { date: day(1), time: '09:00', topic: 'Komunikasi dengan sekolah' })
+      await bk.refresh()
+      const { id } = bk.state.appointments[0]
+      await bk.post('confirm', { id })
+      await family.refresh()
+      assert.match(family.go('konsultasi'), /Dikonfirmasi/)
+      await family.post('cancel', { id })
+      await bk.refresh()
+      assert.equal(bk.state.appointments.length, 0)
+      await admin.post('account', { id: other.state.user.id })
+      assert.equal((await other.run("api('state')")).user, null)
+      await admin.post('school', { id: school.id, action: 'disable' })
+      assert.equal((await student.run("api('state')")).user, null)
+    })
+  })
+
+  if (!provision)
+    test('Sessions and the latest chat survive a server restart', async (t) => {
+      const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'sigap-'))
+      const filename = path.join(tmp, 'restart.sqlite')
+      let local
+      t.after(async () => {
+        if (local?.listening) await new Promise((resolve) => local.close(resolve))
+        fs.rmSync(tmp, { recursive: true, force: true })
+      })
+      async function start() {
+        local = await createServer({ filename })
+        await new Promise((resolve) => local.listen(0, '127.0.0.1', resolve))
+        return 'http://127.0.0.1:' + local.address().port + '/api/'
+      }
+      let url = await start()
+      const headers = { 'Content-Type': 'application/json', 'X-Sigap': '1' }
+      const post = (op, data) => fetch(url + op, { method: 'POST', headers, body: JSON.stringify(data) })
+      const registered = await post('register', { name: 'Restart test', role: 'siswa', password })
+      headers.cookie = registered.headers.get('set-cookie').split(';')[0]
+      const account = async () => await (await fetch(url + 'state', { headers })).json()
+      const before = await account()
+      headers['X-Account'] = String(before.user.id)
+      const data = {
+        step: 'story',
+        path: 'story',
+        safe: false,
+        chats: [['Cerita di sesi pertama', '12.30', true]]
+      }
+      const thread = await (await post('chat', data)).json()
+      await new Promise((resolve) => local.close(resolve))
+      url = await start()
+      const after = await account()
+      assert.equal(after.user.name, before.user.name)
+      assert.equal(after.chats[0].id, thread.id)
+      const restored = await (await post('thread', { id: thread.id })).json()
+      assert.deepEqual(restored.chats, data.chats)
+      assert.equal(restored.step, 'story')
+      assert.equal(fs.readFileSync(filename).includes(Buffer.from(password)), false)
+    })
+}
