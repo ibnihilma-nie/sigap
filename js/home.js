@@ -10,6 +10,25 @@ function founders(){
     }).join('')}</div>
   </section>`
 }
+// Observe each card separately so the second row can wait for the next scroll.
+let founderObserver
+function revealFounders(){
+  founderObserver?.disconnect()
+  if(!window.IntersectionObserver||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  const cards=app.querySelectorAll('#founder figure')
+  if(!cards.length)return
+  founderObserver=new IntersectionObserver((entries,observer)=>{
+    for(const {target,isIntersecting} of entries){
+      if(!isIntersecting)continue
+      target.classList.replace('awaiting','arrived')
+      observer.unobserve(target)
+    }
+  },{rootMargin:'0px 0px -24px'})
+  for(const card of cards){
+    card.classList.add('awaiting')
+    founderObserver.observe(card)
+  }
+}
 function education(){
   const visible=modules.filter(m=>!m.hidden&&m.id.startsWith('base-'))
   const videos=visible.filter(m=>m.type==='Video')
