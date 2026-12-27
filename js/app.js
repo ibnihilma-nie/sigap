@@ -64,6 +64,7 @@ function render(scroll=false){
     app.innerHTML=portal(route)
   }
   if(preview)app.insertAdjacentHTML('afterbegin',previewBar())
+  revealFounders()
   if(motionPaused)syncMotion()
   current=route
   app.classList.remove('menu-open')
