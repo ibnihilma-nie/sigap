@@ -1,6 +1,7 @@
 'use strict'
 const fs = require('node:fs')
 const path = require('node:path')
+const { edgeIdentity } = require('./edge-auth')
 const { Pool } = require('pg')
 const { createClient } = require('@supabase/supabase-js')
 const { code, check, digest, makeStore } = require('./store')
@@ -8,9 +9,10 @@ const { code, check, digest, makeStore } = require('./store')
 function configuration(env) {
   const connectionString = env.SIGAP_DATABASE_URL || env.POSTGRES_URL
   const endpoint = env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL
+  const token = env.SIGAP_AUTH_TOKEN
   const secret = env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY
   check(
-    connectionString && endpoint && secret,
+    connectionString && endpoint && (token || secret),
     'Koneksi Supabase belum disiapkan. Hubungi pengelola SIGAP.',
     503
   )
@@ -25,6 +27,7 @@ function configuration(env) {
   return {
     endpoint,
     secret,
+    token,
     postgres: {
       connectionString: db.href,
       ssl: {
@@ -72,7 +75,7 @@ function identityProvider(endpoint, secret, request = fetch) {
 }
 
 const migration = () =>
-  fs.readFileSync(path.join(__dirname, '../supabase/migrations/202612270001_sigap.sql'), 'utf8')
+  fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261227072508_sigap.sql'), 'utf8')
 function adapter(client) {
   const query = async (sql, params) => {
     let n = 0
@@ -106,8 +109,8 @@ async function openPostgres(pool, identity, adminPassword) {
       await client.query('ROLLBACK').catch(() => {})
       // Compensate for a failed SQL insert after an Auth account was created.
       if (!committing)
-        for (const id of cleanup)
-          await identity.undo(id).catch(() => console.error('Supabase Auth cleanup required'))
+        for (const { id, nonce } of cleanup)
+          await identity.undo(id, nonce).catch(() => console.error('Supabase Auth cleanup required'))
       if (error.code === '23505')
         check(false, 'Data sudah tercatat. Periksa nama pengguna atau muat ulang halaman.', 409)
       throw error
@@ -140,11 +143,12 @@ async function openPostgres(pool, identity, adminPassword) {
   return { transaction, limit, close: () => pool.end() }
 }
 async function openSupabase(env) {
-  const { postgres, endpoint, secret } = configuration(env)
+  const { postgres, endpoint, secret, token } = configuration(env)
   const pool = new Pool(postgres)
   pool.on('error', (error) => console.error('PostgreSQL pool:', error.code || error.name))
   try {
-    return await openPostgres(pool, identityProvider(endpoint, secret), env.SIGAP_ADMIN_PASSWORD)
+    const identity = token ? edgeIdentity(endpoint, token) : identityProvider(endpoint, secret)
+    return await openPostgres(pool, identity, env.SIGAP_ADMIN_PASSWORD)
   } catch (e) {
     await pool.end()
     throw e

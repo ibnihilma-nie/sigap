@@ -104,7 +104,7 @@ function makeStore({ get, run, all }, identity, cleanup = []) {
     validatePassword(password)
     if (identity) {
       const user = await identity.create(password)
-      cleanup.push(user.id)
+      cleanup.push({ id: user.id, nonce: user.nonce })
       return (
         await get(
           'INSERT INTO users(login,name,auth_id,auth_email,role,school) VALUES(?,?,?,?,?,?) RETURNING id',

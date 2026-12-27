@@ -13,3 +13,5 @@ data/
 
 dist/
 .vercel/
+
+supabase/.temp/
