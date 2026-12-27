@@ -2,7 +2,23 @@
 
 SIGAP menghubungkan siswa, Guru BK, keluarga, dan pengelola sekolah. Siswa bisa menggunakan SIGI Chat, Berani Lapor, dan Mental Mapping. Laporan hanya dikirim setelah siswa meninjau dan mengonfirmasinya.
 
-## Menayangkan SIGAP di Vercel
+## Produksi di Vercel dan Supabase
+
+Konfigurasi produksi memakai dua migrasi di `supabase/migrations`, fungsi Supabase `sigap-auth` dan tiga variabel Vercel khusus Production. Pertahankan ketiganya saat melakukan deployment ulang. Kunci administrator Supabase tetap berada di fungsi Supabase.
+
+| Variabel | Kegunaan |
+| --- | --- |
+| `SUPABASE_URL` | URL proyek Supabase yang menjalankan fungsi autentikasi |
+| `SIGAP_DATABASE_URL` | URL Transaction pooler, port 6543, dengan akun database `sigap_app` khusus aplikasi |
+| `SIGAP_AUTH_TOKEN` | Rahasia acak 32 byte dalam format heksadesimal huruf kecil untuk komunikasi antarpeladen |
+
+Untuk memasang konfigurasi yang sama pada proyek baru, jalankan kedua migrasi sesuai urutan. Tetapkan kata sandi acak untuk peran `sigap_app` melalui saluran administratif privat. Masukkan URL pooler berisi kredensial tersebut dan token layanan sebagai **Secret** di Vercel. Saat menerapkan `supabase/functions/sigap-auth/index.ts`, ganti placeholder `SIGAP_AUTH_SHA256` di salinan untuk deployment dengan SHA-256 heksadesimal dari teks token. Fungsi memeriksa token layanan sendiri sehingga pengaturan JWT bawaan untuk fungsi ini saja dinonaktifkan. Jangan memasukkan token ke dalam kode atau Git. Jika memperbarui fungsi, gunakan kembali sidik jari dari fungsi aktif atau rotasi token bersama Vercel.
+
+Untuk membuat akun pengelola awal, tambahkan `SIGAP_ADMIN_PASSWORD` sebagai Secret di Production, minimal 10 karakter. Deploy ulang, buka `/api/state`, lalu masuk sebagai `admin`. Setelah berhasil, hapus variabel sementara itu dan deploy ulang. Tanpa variabel ini siswa tetap bisa mendaftar.
+
+## Alternatif untuk pemasangan baru dengan Vercel Marketplace
+
+Langkah di bagian ini hanya berlaku untuk pemasangan baru yang menggunakan koneksi langsung dan tidak memakai `SIGAP_AUTH_TOKEN`.
 
 Pilih proyek Vercel yang mengelola domain SIGAP, lalu hubungkan [Supabase di Vercel Marketplace](https://vercel.com/marketplace/supabase) untuk lingkungan **Production**. Gunakan satu proyek Supabase khusus SIGAP. Jika sudah ada, gunakan proyek tersebut. Pakai nama variabel bawaan tanpa awalan khusus. Jangan bagikan kunci lewat chat, repositori, atau kode browser.
 
@@ -22,7 +38,7 @@ Pilih proyek Vercel yang mengelola domain SIGAP, lalu hubungkan [Supabase di Ver
 
 ### Data dan autentikasi
 
-Saat API pertama kali dibuka dengan kredensial yang benar, server membuat tabel dalam skema privat `sigap`. Migrasi ada di `supabase/migrations/202612270001_sigap.sql`. Jika koneksi dibatasi, pengelola database dapat menjalankan migrasi itu dengan pemilik tabel yang sama. Tabel memiliki RLS aktif dan tidak dibuka ke Data API. Tidak ada kredensial database atau kunci Supabase dalam file statis.
+Saat API pertama kali dibuka dengan kredensial yang benar, server membuat tabel dalam skema privat `sigap`. Migrasi ada di `supabase/migrations/20261227072508_sigap.sql`. Jika koneksi dibatasi, pengelola database dapat menjalankan migrasi itu dengan pemilik tabel yang sama. Tabel memiliki RLS aktif dan tidak dibuka ke Data API. Tidak ada kredensial database atau kunci Supabase dalam file statis.
 
 - Supabase Auth memverifikasi kata sandi. Agar pengguna tetap masuk dengan nama pengguna, setiap akun memperoleh pengenal internal acak di domain cadangan `accounts.example.com`. Alamat ini hanya dipakai untuk autentikasi. Pemulihan lewat email pribadi tidak tersedia. Peran berasal dari tabel privat. Sesi aplikasi menggunakan cookie HttpOnly yang berlaku delapan jam.
 - PostgreSQL menyimpan keanggotaan, sesi, riwayat chat, laporan, materi, lampiran, jadwal, dan ringkasan yang dibagikan. PDF serta bukti disimpan sebagai data biner privat dalam database dengan batas 5 MiB. Berkas besar diunggah dalam dua permintaan menggunakan tiket satu kali yang berlaku sepuluh menit. Aplikasi membersihkan bagian kedaluwarsa pada permintaan tulis berikutnya.
