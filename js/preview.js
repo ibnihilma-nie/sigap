@@ -72,45 +72,17 @@ if (preview) {
     )
 }
 
-function previewQuestions() {
-  // Short practice questions. The full instrument remains on the server behind the school token.
-  const items = [
-    ['self', 'Apakah kamu pernah diejek, dihina, atau diberi julukan yang membuatmu merasa tidak nyaman?'],
-    ['reflect', 'Apakah kamu pernah sengaja mengajak teman lain untuk mengucilkan seseorang?'],
-    ['witness', 'Apakah kamu pernah melihat teman diejek atau dihina secara berulang?'],
-    [
-      null,
-      'Ketika menyaksikan kejadian tersebut, apakah kamu berusaha membantu, menegur, atau melaporkannya kepada orang dewasa?'
-    ]
-  ]
-  return [
-    {
-      id: 'practice',
-      title: 'Latihan Mental Mapping',
-      questions: items.map(([category, text], i) => ({
-        id: 'practice-' + i,
-        section: 'Pengalaman di sekolah',
-        kind: 'scale',
-        category,
-        text,
-        options: ['Tidak Pernah', 'Jarang', 'Sering', 'Selalu']
-      }))
-    }
-  ]
-}
-
 function createPreview(role) {
   let seq = 100
   const next = () => String(++seq)
   const day = (n) => new Date(Date.now() + 7 * 3600000 + n * 86400000).toISOString().slice(0, 10)
-  const groups = previewQuestions()
+  const groups = mentalMappingGroups()
+  let selectedGroups = groups
   let schedule = {
     id: next(),
     start: day(0),
     end: day(7),
-    token: 'SIGAP123',
-    titles: [groups[0].title],
-    count: 4
+    token: 'SIGAP123'
   }
   const schoolName = 'SMP Ruang Bersama'
   const schools = [
@@ -236,7 +208,12 @@ function createPreview(role) {
             ? reports.map((r) => ({ ...r, own: role === 'siswa' }))
             : [],
           schedule: ['siswa', 'bk'].includes(role)
-            ? { ...schedule, remind: schedule.start === day(3) }
+            ? {
+                ...schedule,
+                remind: schedule.start === day(3),
+                titles: selectedGroups.map((g) => g.title),
+                count: selectedGroups.reduce((total, g) => total + g.questions.length, 0)
+              }
             : null,
           member: schools.find((s) => s.id === user.school)?.member,
           checks: role === 'bk' ? checks : [],
@@ -281,8 +258,10 @@ function createPreview(role) {
         r.log.push({ date: day(0), status: b.status, note: b.note })
         break
       }
-      case 'schedule':
-        if (!b.groups.length || b.end < b.start) throw Error('Pilih kelompok dan periksa tanggal tes.')
+      case 'schedule': {
+        const selected = groups.filter((g) => b.groups.includes(g.id))
+        if (!selected.length || b.end < b.start) throw Error('Pilih kelompok dan periksa tanggal tes.')
+        selectedGroups = selected
         schedule = {
           ...schedule,
           id: next(),
@@ -292,10 +271,11 @@ function createPreview(role) {
           done: false
         }
         break
+      }
       case 'unlock':
         if (b.token !== schedule.token || day(0) < schedule.start || day(0) > schedule.end || schedule.done)
           throw Error('Periksa jadwal dan token latihan.')
-        return { id: schedule.id, groups }
+        return { id: schedule.id, groups: selectedGroups }
       case 'finish':
         schedule.done = true
         break

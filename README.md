@@ -6,7 +6,9 @@ SIGAP menghubungkan siswa, Guru BK, keluarga, dan pengelola sekolah. Siswa bisa 
 
 Buka [Coba Premium](https://sigap-black.vercel.app/?coba=siswa#sigi) untuk memilih tampilan Sigi dan melanjutkan percakapan uji. Tombol **Ganti peran** membuka dasbor Siswa, Guru BK, Orang Tua, atau Administrator. Gunakan data rekaan. Coba buat laporan sebagai Siswa, lalu lihat laporan yang sama sebagai Guru BK.
 
-Mode ini menggunakan data sementara di memori halaman. Perubahan hilang saat keluar atau memuat ulang halaman. Mode coba tidak memanggil API akun, mengaktifkan langganan, mengunggah berkas, atau mengirim laporan ke sekolah. Latihan Mental Mapping terdiri dari empat pertanyaan dengan token yang sudah terisi. Instrumen lengkap tetap menggunakan token dari Guru BK.
+Mode ini menggunakan data sementara di memori halaman. Perubahan hilang saat keluar atau memuat ulang halaman. Mode coba tidak memanggil API akun, mengaktifkan langganan, mengunggah berkas, atau mengirim laporan ke sekolah.
+
+[Coba Mental Mapping](https://sigap-black.vercel.app/?coba=siswa#kuesioner) memuat seluruh 86 butir dalam empat bagian. Token coba terisi otomatis. Pilih **Mulai Mental Mapping**, lalu gunakan rentang nomor untuk berpindah bagian. Mode coba dan API sekolah menggunakan pertanyaan yang sama dari `js/questions.js`. Sesi sekolah tetap memerlukan token dari Guru BK.
 
 Bagian [Edukasi](https://sigap-black.vercel.app/#edukasi) memuat tiga video YouTube serta e-modul. Bagian [Tim pendiri](https://sigap-black.vercel.app/#pendiri) menampilkan Khaira, Hilma, Ghaitsa, dan Olivia.
 

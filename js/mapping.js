@@ -44,6 +44,18 @@ forms.schedule = (data) =>
     },
     'Jadwal dan token tersimpan.'
   )
+function quizRanges(q) {
+  if (!preview || q.groups.length < 2) return ''
+  let end = 0
+  const ranges = q.groups.map((group, page) => {
+    const start = end + 1
+    end += group.questions.length
+    const label = `Nomor ${start}–${end} · ${esc(group.title)}`
+    return `<button type="button" data-action="quizJump" data-value="${page}" title="${label}" aria-label="${label}"
+      class="chip ${page === q.page ? 'active' : ''}" ${page === q.page ? 'aria-current="step"' : ''}>${start}–${end}</button>`
+  })
+  return `<nav class="quiz-ranges" aria-label="Pilih bagian Mental Mapping">${ranges.join('')}</nav>`
+}
 function questionnaire() {
   const q = state.quiz,
     s = state.schedule
@@ -56,12 +68,12 @@ function questionnaire() {
         : `<section class="panel stack">
       ${reminder()}<span class="tile">${icon('KeyRound', 28)}</span>
       <h2>${!s ? 'Belum ada jadwal tes' : s.done ? 'Tes sudah selesai' : s.end < today() ? 'Waktu tes sudah berakhir' : preview ? 'Token coba sudah terisi' : 'Token dari Guru BK'}</h2>
-      ${s ? `<p>${s.titles.map(esc).join(' · ')} · ${s.count} butir</p>` : '<p>Hubungi Guru BK untuk mengetahui jadwal dan token tesmu.</p>'}
+      ${s ? preview ? `<p><b>${s.count} pertanyaan</b> dalam ${s.titles.length} bagian</p>` : `<p>${s.titles.map(esc).join(' · ')} · ${s.count} butir</p>` : '<p>Hubungi Guru BK untuk mengetahui jadwal dan token tesmu.</p>'}
       ${
         s && !s.done && s.end >= today()
           ? `<form data-form="unlock" class="stack">
       <label>Kode aktivasi<input name="token" ${preview ? 'value="'+esc(s.token)+'" readonly' : ''} placeholder="Masukkan 8 karakter" maxlength="8" minlength="8" required autocomplete="off" ${active ? '' : 'disabled'}></label>
-      <p>Kamu boleh melewati pertanyaan atau berhenti kapan saja. Hanya penyelesaian tes yang dicatat. Berbagi ringkasan dengan Guru BK bersifat sukarela.</p>
+      <p>${preview ? 'Gunakan jawaban rekaan. Kamu bisa melewati pertanyaan dan berpindah bagian. Jawaban hanya ada di tab ini.' : 'Kamu boleh melewati pertanyaan atau berhenti kapan saja. Hanya penyelesaian tes yang dicatat. Berbagi ringkasan dengan Guru BK bersifat sukarela.'}</p>
       <button class="button" ${active ? '' : 'disabled'}>${active ? 'Mulai Mental Mapping' : 'Menunggu tanggal tes'}</button></form>`
           : ''
       }
@@ -78,9 +90,10 @@ function questionnaire() {
   return `<div class="narrow stack"><section class="panel stack">
     <div class="spread"><b>Mental Mapping · Bagian ${q.page + 1} dari ${q.groups.length}</b>${btn('quizExit', 'Keluar', 'X', 'inline')}</div>
     <h1>${esc(g.title)}</h1>
+    ${quizRanges(q)}
     <div class="completion"><span id="answered">${answeredCount(q)}</span> dari ${q.total} terjawab
     <progress id="answerProgress" max="${q.total}" value="${answeredCount(q)}" aria-label="Pertanyaan terjawab"></progress></div>
-    <p>Jawab sesuai pengalamanmu. Lewati bagian yang belum ingin kamu jawab. Hindari nama asli dan informasi pribadi.</p>
+    <p>${preview ? 'Gunakan jawaban rekaan.' + (q.groups.length > 1 ? ' Pilih rentang nomor untuk berpindah bagian.' : '') : 'Jawab sesuai pengalamanmu. Lewati bagian yang belum ingin kamu jawab.'} Hindari nama asli dan informasi pribadi.</p>
     <small>Jawaban hanya ada di tab ini sampai kamu keluar atau memuat ulang halaman. Pertanyaan kosong akan dilewati.</small>
     ${g.questions
       .map((item, i) => {
@@ -130,6 +143,16 @@ actions.skipItem = (id, button) => {
     })
   updateProgress()
   notify('Pertanyaan dilewati.')
+}
+actions.quizJump = (value) => {
+  const q = state.quiz
+  const page = Number(value)
+  if (!preview || !q || q.result || !q.groups[page] || page === q.page) return
+  const invalid = qs('.question input:invalid')
+  if (invalid?.reportValidity) return invalid.reportValidity()
+  q.page = page
+  render()
+  qs('.quiz-ranges [aria-current]')?.focus()
 }
 actions.quizBack = () => {
   state.quiz.page--
