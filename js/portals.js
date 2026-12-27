@@ -52,7 +52,7 @@ function schedule(){
     <div class="panel stack"><h2>Permintaan konsultasi keluarga</h2>${consultList(true)}</div></section>`
 }
 function familyHome(){
-  return `<div class="stack"><section class="welcome"><div><h1>Dengarkan dulu,<br><span>temani langkahnya.</span></h1><p>Mulai percakapan dengan anak tanpa memaksa ia menceritakan semuanya.</p>${link('parenting','Baca panduan','BookHeart')}</div>${scene}</section>
+  return `<div class="stack"><section class="welcome"><div><h1>Dengarkan dulu,<br><span>temani langkahnya.</span></h1><p>Mulai percakapan dengan anak tanpa memaksa ia menceritakan semuanya.</p>${link('parenting','Baca panduan','BookHeart')}</div>${campus('peluk')}</section>
     ${stats([['seminar','Ikuti seminar','Seminar','CalendarDays'],['konsultasi','Konsultasi keluarga','Guru BK','MessagesSquare'],['sigi','Tanya teman virtual','Sigi','MessageCircleMore']])}
     ${notice('Dasbor keluarga tidak memuat percakapan, kuesioner, atau isi laporan siswa.','LockKeyhole')}</div>`
 }
@@ -116,9 +116,9 @@ function manage(kind){
     ${rows.join('')||empty('Belum ada data.')}</div>`
 }
 function profile(){
-  const [role,sym]=roles[state.role]
+  const [role]=roles[state.role]
   return `<div class="narrow stack">${heading(state.role==='admin'?'Pengaturan':'Profil')}
-    <article class="panel stack"><div class="identity"><span class="tile">${icon(sym)}</span><div><b>${esc(state.user.name)}</b><small>${role} · ${esc(state.user.schoolName||'SIGAP')}</small></div></div>
+    <article class="panel stack"><div class="identity profile-id">${avatar}<div><b>${esc(state.user.name)}</b><small>${role} · ${esc(state.user.schoolName||'SIGAP')}</small></div></div>
     ${link('paket',premium()?'Premium aktif':'Lihat manfaat Premium','Crown','choice')}
     ${btn('privacy','Privasi','LockKeyhole','choice')}${btn('reset','Keluar','LogOut','choice')}</article>
     ${!state.user.school&&state.role!=='admin'?joinForm():''}</div>`

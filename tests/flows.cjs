@@ -110,7 +110,7 @@ module.exports = function exerciseFlows(provision) {
       assert.equal(b.run('typeof actions["' + key + '"]'), 'function', key)
     for (const [, key] of html.matchAll(/data-form="([^"]+)"/g))
       assert.equal(b.run('typeof forms["' + key + '"]'), 'function', key)
-    for (const [, key] of html.matchAll(/href="#([^"]+)"/g))
+    for (const [, key] of html.matchAll(/<a\b[^>]*\bhref="#([^"]+)"/g))
       assert.ok(
         b.run('[...Object.keys(pages),...publicRoutes,"masuk","daftar"].includes("' + key + '")'),
         key
@@ -134,6 +134,32 @@ module.exports = function exerciseFlows(provision) {
     listed: true,
     plan: 'premium'
   }
+
+  test('Sigi waves on the landing page and stays still on account profiles', async () => {
+    const b = await browser()
+    const home = b.go('beranda')
+    assert.match(home, /class="s-arm"/)
+    assert.match(home, /data-action="toggleMotion"/)
+    assert.match(home, /pose-peluk/)
+    assert.match(home, /pose-baca/)
+    for (const name of ['kampus.svg', 'sigi-profil.webp', 'sigi-pose.webp'])
+      assert.equal((await b.http('/assets/' + name)).status, 200)
+    const s = await browser('?coba=siswa')
+    const profile = s.go('profil')
+    assert.match(profile, /sigi-profil\.webp/)
+    assert.doesNotMatch(profile, /sigi-wave|toggleMotion/)
+    assert.match(s.go('siswa'), /pose-semangat/)
+    assert.match(s.go('belajar'), /pose-baca/)
+    assert.match(s.go('sigi'), /pose-dengar/)
+    await s.run("reply('learn','Belajar')")
+    assert.match(s.run('chatMascot()'), /pose-baca/)
+    await s.run("reply('self','Aku mengalaminya')")
+    await s.run("reply('safe','Aku aman')")
+    assert.match(s.run('chatMascot()'), /pose-peluk/)
+    await s.run("reply('danger','Bantuan')")
+    assert.equal(s.run('chatMascot()'), '')
+    assert.equal(s.requests(), 0)
+  })
 
   test('Static bundle, landing page and private server files', async () => {
     const b = await browser()

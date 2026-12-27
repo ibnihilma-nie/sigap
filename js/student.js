@@ -4,7 +4,7 @@ function studentHome(){
   return `<div class="stack dashboard">${reminder()}
     <section class="welcome"><div><h1 class="slogan">Kamu <span>tidak sendirian.</span></h1>
     <p>SIGAP hadir untuk mendengarkan dan menemanimu menghadapi perundungan di sekolah.</p>
-    ${link('sigi','Mulai Cerita dengan Sigi','MessageCircle')}</div>${scene}</section>
+    ${link('sigi','Mulai Cerita dengan Sigi','MessageCircle')}</div>${campus('semangat')}</section>
     <section class="panel stack"><div class="spread"><h2>Fitur utama</h2>${link('program','Lihat semua fitur','','inline')}</div>
     <div class="thirds tracks">${programs.map(([name,desc,dest,,sym],i)=>`<a class="track tone-${i}" href="#${dest}"><span class="tile">${icon(sym,26)}</span><div><h3>${name}</h3><p>${desc}</p></div>${icon('ChevronRight',18)}</a>`).join('')}</div></section>
     <div class="thirds activities">
@@ -22,7 +22,7 @@ function moduleCard(m,i,compact=false){
     ${btn('read',!compact&&state.seen.has(m.id)?'Baca lagi':m.type==='Video'?'Lihat video':m.type==='Seminar'?'Detail seminar':'Baca materi','','inline',i)}</article>`
 }
 function learning(){
-  return `<div class="stack">${heading('Ruang Belajar','Temukan e-modul, video, dan kegiatan sekolah.')}
+  return `<div class="stack"><div class="lesson-intro">${heading('Ruang Belajar','Temukan e-modul, video, dan kegiatan sekolah.')}${sigi('baca')}</div>
     ${state.role==='bk'?`<div class="row">${btn('newMaterial','Unggah e-modul atau video','FilePlus')}${btn('newSeminar','Tambah seminar','CalendarPlus','button soft')}</div>`:''}
     <div class="row">${['Semua','Modul','Video','Seminar'].map(t=>btn('learnTab',t,'',state.learnTab===t?'chip active':'chip',t)).join('')}</div>
     <div class="thirds">${modules.map((m,i)=>state.learnTab==='Semua'||m.type===state.learnTab||(state.learnTab==='Video'&&m.url?.startsWith('https://www.youtube.com'))?moduleCard(m,i):'').join('')||empty('Belum ada materi di bagian ini.')}</div>

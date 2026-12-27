@@ -108,12 +108,19 @@ function outfit(){
   if(state.safe&&state.path==='self')return 'sunset'
   return 'classic'
 }
+function chatMascot(){
+  if(state.step==='danger')return ''
+  if(state.step==='learn'||state.step==='digital')return sigi('baca')
+  if(state.safe&&['self','story'].includes(state.path))return sigi('peluk')
+  return sigi('dengar')
+}
 function paintChat(){
   const log=qs('.conversation')
   if(!log)return
   log.innerHTML=chatBody()
   qs('.chat-layout').dataset.skin=outfit()
-  qs('.chat-title .sigi')?.toggleAttribute('hidden',state.step==='danger')
+  const art=qs('.chat-mascot')
+  if(art)art.innerHTML=chatMascot()
   focusLatest()
 }
 async function reply(next,text){
@@ -144,7 +151,7 @@ function chatBody(){
   const category={self:'Mengalami',witness:'Saksi',reflect:'Refleksi tindakan',story:'Bercerita'}[state.path]
   const recommend=state.safe&&['witness','self'].includes(state.path)
   const suggested={learn:2,reflectNext:0,sorry:0,digital:2,storyNext:1,pause:1}[state.step]
-  return state.chats.map(([msg,time,mine])=>`<div class="message ${mine?'mine':''}">${mine?icon('CircleUserRound',32):state.step==='danger'?icon('Shield',32):avatar}<div><div class="bubble">${esc(msg)}</div><small>${esc(time)}</small></div></div>`).join('')+
+  return state.chats.map(([msg,time,mine])=>`<div class="message ${mine?'mine':''}">${mine?icon('CircleUserRound',32):state.step==='danger'?icon('Shield',32):chatAvatar}<div><div class="bubble">${esc(msg)}</div><small>${esc(time)}</small></div></div>`).join('')+
     `${state.unsaved?notice('Pesan belum tersimpan. '+btn('retryChat','Coba lagi','','inline'),'Info','warn'):''}
     <div class="replies ${state.step==='start'?'opening':''}">
     ${category&&state.step!=='danger'?`<div class="chat-context"><span class="pill">${category}</span>${btn('changePath','Ubah pilihan','','inline')}</div>`:''}
@@ -160,7 +167,7 @@ function chatView(){
   const guest=!state.user
   return `<section class="chat-layout" data-skin="${outfit()}">
     <div class="chat-title">${heading('SIGI Chat',guest?'Chat tamu hanya di tab ini. Hindari informasi pribadi.':preview?'Coba tampilan Sigi dan buka riwayat dengan ikon mahkota.':'Jawaban terpandu · Chat disimpan di akunmu.')}
-    ${guest?btn('closeGuest','Tutup SIGI Chat','X','icon-only'):state.step!=='danger'?sigi():''}</div>
+    ${guest?btn('closeGuest','Tutup SIGI Chat','X','icon-only'):`<span class="chat-mascot">${chatMascot()}</span>`}</div>
     <article class="chat panel">
       <header class="spread">${btn('help','Bantuan segera','Phone','inline')}<div class="row">
       ${btn('skin','Tampilan Sigi','Smile',preview?'inline demo-outfit':'icon-only')}

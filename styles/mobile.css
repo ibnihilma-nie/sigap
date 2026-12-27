@@ -75,7 +75,7 @@
   .site-header .icon-only{background:#e8e8ff}
   .space{padding-block:48px}
   .buddy{max-width:400px;margin:auto}
-  .buddy span{font-size:.9rem;padding:10px 16px}
+  .buddy .hello-label{font-size:.9rem;padding:10px 16px}
   .learn-band{padding-block:44px}
   footer{flex-direction:column;text-align:center;padding-block:38px}
   .login main{padding-top:18px;align-content:start;gap:20px}
@@ -108,7 +108,6 @@
   .stats .panel>svg{display:block}
   .chat-title{padding:0 3px 10px}
   .chat-title .heading{max-width:78%}
-  .chat-title .sigi{width:142px;right:-25px;top:12px}
   .chat-title h1{font-size:1.52rem}
   .chat-title p{font-size:.88rem;line-height:1.4}
   .chat-layout{height:calc(100dvh - 91px);min-height:485px}
@@ -149,7 +148,6 @@
   .intro p{font-size:1rem}
   .intro .eyebrow{font-size:.72rem}
   .topbar:has(.greeting) button[data-action=search]{display:none}
-  .chat-title .sigi{right:-20px;width:115px}
   .chat>header .inline svg{width:16px}
   .chat .inline{font-size:.8rem}
 }

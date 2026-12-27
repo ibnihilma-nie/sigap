@@ -1,0 +1,210 @@
+/* Still poses and portraits never inherit the landing page animations. */
+.pose {
+  display: block;
+  flex: none;
+  aspect-ratio: 1;
+  background: url(../assets/sigi-pose.webp) 0 0 / 200% 200% no-repeat;
+}
+.pose-baca { background-position: 100% 0; }
+.pose-peluk { background-position: 0 100%; }
+.pose-semangat { background-position: 100% 100%; }
+.avatar .pose {
+  width: 145%;
+  position: absolute;
+  top: -7%;
+  left: -25%;
+}
+.profile-id .avatar {
+  width: 68px;
+  height: 68px;
+  box-shadow: 0 0 0 3px white, 0 0 0 5px #e6e5ff;
+  margin: 5px;
+}
+.buddy .pose {
+  width: 70%;
+  margin: 4% 0;
+}
+.welcome .campus .pose {
+  width: 44%;
+  position: absolute;
+  top: 50%;
+  left: 16%;
+  transform: translateY(-50%);
+  filter: drop-shadow(0 7px 4px #57449722);
+}
+.lesson-intro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.lesson-intro .pose {
+  width: clamp(92px, 10vw, 145px);
+}
+.lesson-intro h2 { margin-bottom: 8px; }
+.portal .lesson-intro .pose { width: clamp(80px, 8vw, 105px); }
+.chat-mascot {
+  position: absolute;
+  right: 3%;
+  top: 0;
+  width: 23%;
+  height: 100%;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  container-type: size;
+}
+.chat-mascot .pose {
+  width: 100%;
+  width: min(100%, 100cqh, 160px);
+}
+@media (max-width: 760px) {
+  .lesson-intro .pose { width: clamp(78px, 24vw, 108px); }
+  .chat-mascot { right: 0; }
+  .welcome .campus .pose { width: 51%; top: 49%; left: 14%; }
+}
+@media (max-width: 570px) {
+  .welcome .campus .pose { left: 11%; }
+}
+/* The school is a separate, stationary layer. */
+.greeting-scene {
+  --cycle: 7.2s;
+  isolation: isolate;
+  container-type: inline-size;
+}
+.sigi-wave {
+  position: absolute;
+  width: 55%;
+  top: 8%;
+  left: 11.5%;
+  overflow: visible;
+  filter: drop-shadow(0 7px 7px #54429c1c);
+}
+.sigi-hi {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  top: 9.5%;
+  left: 56%;
+  width: 14.5%;
+  aspect-ratio: 1.46;
+  border: 2px solid #fff;
+  border-radius: 48% 46% 46% 37% / 51% 47% 47% 46%;
+  color: white;
+  background: linear-gradient(145deg,#9d89ff,#5940d8);
+  box-shadow: inset 0 3px 4px #ffffff40,0 7px 14px #4433ce24;
+  font-family: var(--heading);
+  font-size: clamp(16px,4.2cqw,38px);
+  font-weight: 810;
+  letter-spacing: -.045em;
+  line-height: 1;
+  transform: rotate(5deg);
+  transform-origin: 12% 104%;
+}
+.sigi-hi::after {
+  content: "";
+  position: absolute;
+  bottom: -14%;
+  left: 12%;
+  width: 27%;
+  height: 26%;
+  background: #7157e5;
+  clip-path: polygon(18% 0, 100% 34%, 0 100%);
+}
+.motion-button {
+  position: absolute;
+  right: 15%;
+  bottom: 13%;
+  border-radius: 50%;
+  background: #ffffffed;
+  border: 1px solid #dadaff;
+  box-shadow: 0 4px 9px #33207914;
+  color: #5047b7;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+}
+.motion-button:hover { transform: scale(1.06); color: #31238b; }
+.greeting-scene .play-mark, .paused .pause-mark { display: none; }
+.paused .play-mark { display: block; }
+@media (max-width: 760px) {
+  .motion-button { height: 34px; width: 34px; right: 12%; bottom: 11%; }
+  .motion-button svg { width: 15px; height: 15px; }
+}
+.s-lid { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .sigi-wave :is(.s-lean, .s-arm, .s-cape, .s-guard, .s-rays, .s-blink, .s-wink, .s-brow, .s-smile) { transform-box: fill-box; }
+  .s-lean { transform-origin: 48% 98%; animation: sigi-lean var(--cycle) ease-in-out infinite; }
+  .s-arm { transform-origin: 27% 64%; animation: sigi-wave var(--cycle) ease-in-out infinite; }
+  .s-cape { transform-origin: 20% 12%; animation: sigi-cape 3.6s ease-in-out infinite; }
+  .s-guard { transform-origin: 84% 48%; animation: sigi-shield var(--cycle) ease-in-out infinite; }
+  .s-rays { transform-origin: 0 100%; animation: sigi-rays var(--cycle) ease-in-out infinite; }
+  .s-blink { transform-origin: center; animation: sigi-blink var(--cycle) ease-in-out infinite; }
+  .s-wink { transform-origin: center; animation: sigi-wink var(--cycle) ease-in-out infinite; }
+  .s-lid { animation: sigi-lid var(--cycle) ease-in-out infinite; }
+  .s-brow { animation: sigi-brow var(--cycle) ease-in-out infinite; }
+  .s-smile { transform-origin: center 12%; animation: sigi-smile var(--cycle) ease-in-out infinite; }
+  .sigi-hi { animation: sigi-hello var(--cycle) ease-in-out infinite; }
+  .greeting-scene.paused * { animation-play-state: paused; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-button { display: none; }
+}
+@keyframes sigi-wave {
+  0%, 42%, 100% { transform: rotate(0); }
+  4% { transform: rotate(12deg); }
+  10%, 22% { transform: translate(26px, -16px) rotate(-25deg); }
+  16%, 28% { transform: rotate(15deg); }
+  34% { transform: translate(20px, -11px) rotate(-20deg); }
+  39% { transform: rotate(4deg); }
+}
+@keyframes sigi-lean {
+  0%, 42%, 100% { transform: translateY(0) rotate(0); }
+  4% { transform: translateY(11px) rotate(1deg); }
+  11%, 23%, 35% { transform: translateY(-14px) rotate(-3.5deg); }
+  17%, 29% { transform: translateY(-4px) rotate(-1.5deg); }
+  73% { transform: translateY(-8px) rotate(1.2deg); }
+}
+@keyframes sigi-shield {
+  0%, 42%, 100% { transform: rotate(0); }
+  12%, 33% { transform: rotate(4deg); }
+  22%, 72% { transform: rotate(-2deg); }
+}
+@keyframes sigi-cape {
+  0%,100% { transform: rotate(0); }
+  47% { transform: rotate(-6deg); }
+}
+@keyframes sigi-rays {
+  0%, 4%, 43%, 100% { opacity: 0; transform: scale(.6); }
+  10%, 22%, 34% { opacity: 1; transform: scale(1); }
+  16%, 28% { opacity: .5; transform: scale(.82); }
+}
+@keyframes sigi-hello {
+  0%, 36%, 100% { transform: rotate(5deg); }
+  8% { transform: translateY(-5%) rotate(-4deg) scale(1.09); }
+  14% { transform: rotate(3deg); }
+  24% { transform: rotate(-2deg) scale(1.06); }
+  70% { transform: translateY(5%) rotate(2deg); }
+}
+@keyframes sigi-blink {
+  0%, 46%, 49%, 83%, 86%, 100% { transform: scaleY(1); }
+  47.5%, 84.5% { transform: scaleY(.08); }
+}
+@keyframes sigi-wink {
+  0%, 19%, 28%, 100% { transform: scaleY(1); opacity: 1; }
+  20.5%, 26.5% { transform: scaleY(.08); opacity: 0; }
+}
+@keyframes sigi-lid {
+  0%, 20%, 27%, 100% { opacity: 0; }
+  20.5%, 26.5% { opacity: 1; }
+}
+@keyframes sigi-brow {
+  0%, 18%, 29%, 100% { transform: translateY(0); }
+  21%, 26% { transform: translateY(12px); }
+}
+@keyframes sigi-smile {
+  0%, 5%, 37%, 100% { transform: scaleY(1); }
+  12%, 27% { transform: scaleY(1.1); }
+  20%, 68% { transform: scaleY(.87); }
+}

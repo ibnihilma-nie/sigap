@@ -2,6 +2,8 @@
 
 SIGAP menghubungkan siswa, Guru BK, keluarga, dan pengelola sekolah. Siswa bisa menggunakan SIGI Chat, Berani Lapor, dan Mental Mapping. Laporan hanya dikirim setelah siswa meninjau dan mengonfirmasinya.
 
+Di [beranda](https://sigap-black.vercel.app/), Sigi melambaikan tangan dan mengedipkan mata. Gunakan tombol jeda di samping ilustrasi untuk menghentikan atau memutar kembali animasi. Sigi tetap diam jika perangkat mengaktifkan pengaturan kurangi gerakan. Foto profil selalu statis. Pose di SIGI Chat berubah mengikuti percakapan.
+
 ## Mode coba tanpa akun
 
 Buka [Coba Premium](https://sigap-black.vercel.app/?coba=siswa#sigi) untuk memilih tampilan Sigi dan melanjutkan percakapan uji. Tombol **Ganti peran** membuka dasbor Siswa, Guru BK, Orang Tua, atau Administrator. Gunakan data rekaan. Coba buat laporan sebagai Siswa, lalu lihat laporan yang sama sebagai Guru BK.

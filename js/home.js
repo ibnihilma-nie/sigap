@@ -15,7 +15,7 @@ function education(){
   const videos=visible.filter(m=>m.type==='Video')
   const pdfs=visible.filter(m=>m.url?.startsWith('https://drive.google.com/'))
   return `<section class="learn-band" id="edukasi"><div class="wrap">
-    <div class="eyebrow">Ruang belajar</div><h2>Bagaimana kalau ini terjadi di kelasku?</h2>
+    <div class="lesson-intro"><div><div class="eyebrow">Ruang belajar</div><h2>Bagaimana kalau ini terjadi di kelasku?</h2></div>${sigi('baca')}</div>
     ${videos.length?`<div class="spread learn-heading"><h3>Video edukasi</h3><small>Terbuka di YouTube ${icon('ExternalLink',15)}</small></div>
       <div class="thirds video-shelf">${videos.map(videoCard).join('')}</div>`:''}
     ${pdfs.length?`<h3 class="learn-heading">E-modul</h3><div class="thirds">${pdfs.map(m=>moduleCard(m,modules.indexOf(m),true)).join('')}</div>`:''}
@@ -48,7 +48,7 @@ function home(inert=false){
           <p>Setiap cerita layak didengar.<br>Kenali, cegah, dan hadapi perundungan bersama SIGAP.</p>
           <div class="row">${link('sigi','SIGI Chat','MessageCircleMore')}${btn('support','Cari Bantuan','HandHeart','button outline')}</div>
           ${exploreEntry()}
-        </div>${scene}
+        </div>${greeting}
       </section>
       <section id="program" class="wrap programs">
         <div class="eyebrow">Fitur utama</div>
@@ -59,7 +59,7 @@ function home(inert=false){
         </article>`).join('')}</div>
       </section>
       <section id="tentang" class="wrap space split">
-        <div class="buddy">${sigi()}<span>Hai, aku Sigi!</span></div>
+        <div class="buddy">${sigi('peluk')}<span class="hello-label">Hai, aku Sigi!</span></div>
         <div><div class="eyebrow">Tentang SIGAP</div><h2>Kamu bisa mulai dari satu cerita.</h2>
           <p>SIGAP membantu siswa SMP mengenali perundungan, mencari dukungan, dan memahami langkah yang bisa diambil bersama Guru BK dan orang tua.</p>
           <p>Belum tahu harus mulai dari mana? Pilih jawaban atau tulis pesan untuk berbicara dengan Sigi, teman virtual SIGAP.</p>
@@ -73,7 +73,7 @@ function home(inert=false){
       <section class="wrap final-cta"><h2>Siap mendengarkan suara siswa?</h2><p>Hubungkan siswa, keluarga, dan Guru BK lewat SIGAP untuk sekolahmu.</p>${btn('apply','Daftarkan sekolah','School')}</section>
     </main>
     <footer class="wrap">${logo}<p>Ruang aman untuk siswa, guru, dan keluarga.</p>${btn('privacy','Privasi','LockKeyhole','inline')}</footer>
-    <a class="floating-sigi" href="#sigi">${avatar} SIGI Chat</a>
+    <a class="floating-sigi" href="#sigi">${chatAvatar} SIGI Chat</a>
   </div>`
 }
 actions.programs=()=>{const list=qs('.dropdown');list.hidden=!list.hidden;qs('.drop button').setAttribute('aria-expanded',String(!list.hidden))}
@@ -92,7 +92,7 @@ function login(register=false){
   const pending=programs.find(p=>p[2]===state.destination)
   return `<div class="public login"><header class="site-header wrap">${logo}${link('beranda','Kembali ke beranda','','inline')}</header>
     <main id="utama" class="wrap split"><div><div class="eyebrow">Selamat datang di SIGAP</div>
-      <h1>${register?'Buat akunmu.':'Senang kamu di sini.'}</h1><p>${pending?'Masuk untuk melanjutkan ke '+pending[0]+'.':'Satu akun untuk belajar, bercerita, dan menemukan dukungan.'}</p>${sigi()}</div>
+      <h1>${register?'Buat akunmu.':'Senang kamu di sini.'}</h1><p>${pending?'Masuk untuk melanjutkan ke '+pending[0]+'.':'Satu akun untuk belajar, bercerita, dan menemukan dukungan.'}</p>${sigi(register?'peluk':'semangat')}</div>
     <form class="panel stack" data-form="${register?'register':'login'}">
       <div class="tabs">${link('masuk','Masuk','',register?'':'selected')}${link('daftar','Daftar','',register?'selected':'')}</div>
       <label>Nama pengguna<input name="name" autocomplete="username" placeholder="Ketik namamu" minlength="2" maxlength="48" required></label>

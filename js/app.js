@@ -60,6 +60,7 @@ function render(scroll=false){
     app.innerHTML=portal(route)
   }
   if(preview)app.insertAdjacentHTML('afterbegin',previewBar())
+  if(motionPaused)syncMotion()
   current=route
   app.classList.remove('menu-open')
   if(publicRoutes.includes(route)&&route!=='beranda')document.getElementById(route)?.scrollIntoView({behavior:scroll?'smooth':'instant'})
