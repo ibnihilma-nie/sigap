@@ -172,8 +172,6 @@ module.exports = function exerciseFlows(provision) {
     assert.equal(b.state.threads.length, 3)
     await b.run("actions.chooseSkin('mint')")
     assert.equal(b.state.skin, 'mint')
-    const quiz = await b.post('unlock', { token: b.state.schedule.token })
-    assert.equal(quiz.groups[0].questions.length, 4)
     const { id } = await b.post('report', report)
     for (const role of ['bk', 'keluarga', 'admin', 'siswa']) {
       await b.run('actions.tryRole("' + role + '")')
@@ -196,6 +194,52 @@ module.exports = function exerciseFlows(provision) {
     const regular = await browser()
     assert.equal(regular.state.user, null)
     assert.match(regular.go('admin'), /Nama pengguna/)
+  })
+  test('Preview opens the full instrument with a prefilled token and keeps answers across sections', async () => {
+    const b = await browser('?coba=siswa')
+    const intro = b.go('kuesioner')
+    const { token, count } = b.state.schedule
+    assert.equal(count, 86)
+    assert.match(intro, /86 pertanyaan/)
+    assert.ok(intro.includes('name="token" value="' + token + '" readonly'))
+    await assert.rejects(b.post('unlock', { token: 'INVALID' }))
+    await b.submit('unlock', { token })
+    const q = b.state.quiz
+    assert.equal(q.total, 86)
+    assert.deepEqual(structuredClone(q.groups), groups)
+    q.answers['long-13'] = { text: 'Isian pribadi' }
+    q.answers['long-14'] = { text: '2' }
+    q.answers['long-12'] = { value: 1 }
+    b.run("actions.quizJump('3')")
+    assert.match(b.html(), /86\. Saya sering menawarkan bantuan/)
+    b.run("actions.quizJump('0')")
+    assert.match(b.html(), /value="Isian pribadi"/)
+    assert.match(b.html(), /type="number"[^>]+value="2"/)
+    let number = 0
+    for (const group of groups) {
+      const html = b.html()
+      for (const item of group.questions) {
+        assert.ok(html.includes('<legend>' + ++number + '. ' + item.text + '</legend>'))
+      }
+      await b.run('actions.quizNext()')
+    }
+    assert.equal(number, 86)
+    assert.match(b.html(), /3 dari 86 pertanyaan terjawab/)
+    assert.match(b.html(), /Berani Lapor sebagai saksi/)
+    await b.run('actions.quizShare()')
+    await b.run("actions.tryRole('bk')")
+    assert.equal(b.state.checks.length, 1)
+    assert.doesNotMatch(JSON.stringify(b.state.checks), /Isian pribadi|answers/)
+    assert.match(b.go('hasil'), /86 butir/)
+    await b.post('schedule', { start: b.state.today, end: b.state.today, groups: ['skills', 'wellbeing'] })
+    await b.run("actions.tryRole('siswa')")
+    const updated = b.state.schedule
+    assert.notEqual(updated.token, token)
+    assert.equal(updated.count, 39)
+    assert.ok(b.go('kuesioner').includes('name="token" value="' + updated.token + '" readonly'))
+    await b.submit('unlock', { token: updated.token })
+    assert.deepEqual(structuredClone(b.state.quiz.groups), groups.slice(2))
+    assert.equal(b.requests(), 0)
   })
   test('Guided conversations, contextual actions and urgent support', async () => {
     const b = await browser()

@@ -237,6 +237,23 @@
 .trial-bar + .portal {
   min-height: calc(100dvh - 50px);
 }
+.trial-bar + .portal .completion {
+  top: 58px;
+}
+.quiz-ranges {
+  display: flex;
+  gap: 6px;
+  max-width: 430px;
+  width: 100%;
+}
+.quiz-ranges .chip {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  white-space: nowrap;
+  font-size: clamp(0.8rem, 3.6vw, 0.95rem);
+  padding: 7px 2px;
+}
 .trial-bar + .portal .chat-layout {
   height: calc(100dvh - 186px);
 }
@@ -250,6 +267,9 @@
   }
 }
 @media (max-width: 1020px) {
+  .trial-bar + .portal .completion {
+    top: 80px;
+  }
   .trial-bar {
     justify-content: space-between;
     gap: 6px 12px;
@@ -289,6 +309,9 @@
   }
 }
 @media (max-width: 760px) {
+  .trial-bar + .portal .completion {
+    top: 69px;
+  }
   .intro .trial-entry {
     justify-content: center;
     margin: 13px auto 0;
