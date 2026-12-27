@@ -229,6 +229,13 @@ module.exports = function exerciseFlows(provision) {
     assert.equal(b.run('modules.filter(m=>m.url?.startsWith("https://drive.google.com/")).length'), 3)
     const landing = b.go('edukasi')
     assert.match(landing, /\?coba=siswa#sigi/)
+    assert.match(landing, /href="#founder"/)
+    assert.match(landing, /Kenalan dengan Founder SIGAP/)
+    assert.equal(landing.split('<span>Founder SIGAP</span>').length - 1, 4)
+    assert.doesNotMatch(landing, /pendiri/i)
+    b.go('pendiri')
+    assert.equal(b.run('location.hash'), '#founder')
+    assert.equal(b.run('current'), 'founder')
     for (const file of ['khaira.jpeg', 'hilma.webp', 'ghaitsa.webp', 'olivia.jpeg']) {
       const src = 'assets/founders/' + file
       assert.ok(landing.includes(src))
