@@ -16,6 +16,7 @@ function studentHome(){
 }
 function moduleCard(m,i,compact=false){
   if(m.hidden)return ''
+  if(m.type==='Video'&&m.channel)return videoCard(m)
   return `<article class="panel stack module"><div class="spread"><span class="tile">${icon(m.symbol,27)}</span><small>${m.type} · ${esc(m.meta)}</small></div>
     <h3>${esc(m.title)}</h3><p>${esc(m.body[0])}</p>
     ${btn('read',!compact&&state.seen.has(m.id)?'Baca lagi':m.type==='Video'?'Lihat video':m.type==='Seminar'?'Detail seminar':'Baca materi','','inline',i)}</article>`
@@ -57,7 +58,7 @@ function materialDialog(seminar=false){
     <label>Judul<input name="title" maxlength="120" required></label>
     ${seminar?'<label>Tanggal seminar<input name="seminar" type="date" min="'+today()+'" required></label>':''}
     <label>${seminar?'Waktu, lokasi, dan informasi kegiatan':'Deskripsi atau isi modul'}<textarea rows="3" maxlength="1800" name="body" ${seminar?'required':''}></textarea></label>
-    ${state.role==='bk'?`<label>E-modul PDF (maks. 5 MB)<input type="file" accept=".pdf,application/pdf" name="pdf"></label>
+    ${state.role==='bk'?`${preview?'<small>Gunakan teks atau tautan YouTube untuk mencoba. Unggahan PDF tersedia di akun Guru BK.</small>':'<label>E-modul PDF (maks. 5 MB)<input type="file" accept=".pdf,application/pdf" name="pdf"></label>'}
     <label>Referensi video YouTube<input name="url" type="url" maxlength="1000" placeholder="https://youtu.be/…"></label>`:''}
     <small>Gunakan materi yang diizinkan untuk dibagikan. ${state.role==='bk'?'Materi tersedia untuk akun di sekolahmu.':'Materi tersedia bagi semua sekolah.'}</small>
     <button class="button">Terbitkan</button></form>`)

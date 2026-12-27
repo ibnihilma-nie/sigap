@@ -19,14 +19,14 @@ function reportFields(d){
     case 3:return `<h2>Kapan dan di mana kejadiannya?</h2>
       <label>Tanggal kejadian (opsional)<input type="date" name="day" max="${today()}" value="${esc(d.day)}"></label>
       <label>Tempat atau platform<input name="place" value="${esc(d.place)}" maxlength="100" required placeholder="Kantin atau grup kelas"></label>
-      <label>Lampiran (opsional)<input name="evidence" type="file" accept=".jpg,.jpeg,.png,.pdf"></label>
-      <small>JPG, PNG atau PDF hingga 5 MB. Berkas dikirim ke Guru BK bersama laporan. Hindari informasi pengenal.</small>
+      ${preview?'<small>Lampiran dinonaktifkan selama mode coba.</small>':`<label>Lampiran (opsional)<input name="evidence" type="file" accept=".jpg,.jpeg,.png,.pdf"></label>
+      <small>JPG, PNG atau PDF hingga 5 MB. Berkas dikirim ke Guru BK bersama laporan. Hindari informasi pengenal.</small>`}
       ${d.file?`<div class="spread">${esc(d.file)}${btn('removeFile','Hapus lampiran','X','inline')}</div>`:''}`
     case 4:return `<h2>Apakah kamu aman sekarang?</h2>${choices('safety',safety,d.safety)}<div id="urgent" ${!d.safety||d.safety===safety[0]?'hidden':''}>${urgentNotice()}</div>`
     case 5:return `<h2>Bagaimana namamu ditampilkan?</h2>${choices('visibility',privacy,d.visibility)}
     <p>Pilihan ini hanya memengaruhi nama di layar Guru BK. Cerita dan isi lampiran tetap terlihat. Jangan cantumkan identitas asli.</p>`
     case 6:return `<h2>Periksa laporanmu</h2>${detailsList(d)}${d.safety!==safety[0]?urgentNotice():''}
-    <label class="choice"><input type="checkbox" name="agree" required>Aku menyetujui pengiriman laporan ini ke Guru BK di ${esc(state.user.schoolName)}.</label>`
+    <label class="choice"><input type="checkbox" name="agree" required>${preview?'Aku mengerti laporan uji ini hanya muncul di tab ini.':'Aku menyetujui pengiriman laporan ini ke Guru BK di '+esc(state.user.schoolName)+'.'}</label>`
   }
 }
 function detailsList(r){
@@ -45,7 +45,7 @@ function newReport(){
   const path=state.reportPath||state.path
   const d=state.draft??={index:0,role:positions[{self:0,witness:1,reflect:2}[path]],visibility:privacy[0]}
   state.reportPath=null
-  return `<div class="narrow stack"><div class="spread">${heading('Berani Lapor')}${btn('help','Bantuan segera','Phone','inline')}</div>${privacyNote()}
+  return `<div class="narrow stack"><div class="spread">${heading('Berani Lapor')}${btn('help','Bantuan segera','Phone','inline')}</div>${preview?notice('Mode coba. Laporan ini tidak dikirim ke sekolah. '+exitPreview('lapor'),'Info','warn'):privacyNote()}
     <form class="panel stack" data-form="report" autocomplete="off">
     <div class="spread"><b>Langkah ${d.index+1} dari ${steps.length} · ${steps[d.index]}</b>${btn('stopReport','Batalkan','X','inline')}</div>
     <progress max="${steps.length}" value="${d.index+1}" aria-label="Progres laporan"></progress>
@@ -77,7 +77,7 @@ forms.report=async data=>{
   state.lastCase=id;state.draft=null
   await refresh()
   go('riwayat')
-  dialog('Laporan sudah dikirim',`<p>Kode laporanmu <b>#${id}</b>. Lihat perkembangannya di Status Laporan.</p>
+  dialog(preview?'Laporan uji tersimpan di tab ini':'Laporan sudah dikirim',`<p>Kode laporanmu <b>#${id}</b>. Lihat perkembangannya di Status Laporan.</p>
     ${d.safety!==safety[0]?urgentNotice():''}
     ${btn('close','Lihat status laporan','FileCheck','button wide')}${nextSteps([['pendampingan','Lihat pendampingan','HandHeart']])}`)
 }

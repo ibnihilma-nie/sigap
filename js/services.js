@@ -1,5 +1,6 @@
 'use strict'
 async function api(op, body) {
+  if (preview) return preview.request(op, body)
   let res, payload
   try {
     res = await fetch(
@@ -95,6 +96,7 @@ forms.join = async (data) => {
 }
 async function fileData(file, kind = 'pdf') {
   if (!file?.name) return null
+  if (preview) throw new Error('Gunakan teks atau tautan YouTube selama mode coba.')
   if (file.size > 5242880) throw new Error('Ukuran maksimal 5 MB.')
   // A 2.5 MiB part fits under the Vercel request cap even with base64 encoding.
   if (file.size <= 2621440) return encodeFile(file)

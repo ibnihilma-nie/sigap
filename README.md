@@ -2,6 +2,14 @@
 
 SIGAP menghubungkan siswa, Guru BK, keluarga, dan pengelola sekolah. Siswa bisa menggunakan SIGI Chat, Berani Lapor, dan Mental Mapping. Laporan hanya dikirim setelah siswa meninjau dan mengonfirmasinya.
 
+## Mode coba tanpa akun
+
+Buka [Coba Premium](https://sigap-black.vercel.app/?coba=siswa#sigi) untuk memilih tampilan Sigi dan melanjutkan percakapan uji. Tombol **Ganti peran** membuka dasbor Siswa, Guru BK, Orang Tua, atau Administrator. Gunakan data rekaan. Coba buat laporan sebagai Siswa, lalu lihat laporan yang sama sebagai Guru BK.
+
+Mode ini menggunakan data sementara di memori halaman. Perubahan hilang saat keluar atau memuat ulang halaman. Mode coba tidak memanggil API akun, mengaktifkan langganan, mengunggah berkas, atau mengirim laporan ke sekolah. Latihan Mental Mapping terdiri dari empat pertanyaan dengan token yang sudah terisi. Instrumen lengkap tetap menggunakan token dari Guru BK.
+
+Bagian [Edukasi](https://sigap-black.vercel.app/#edukasi) memuat tiga video YouTube serta e-modul. Bagian [Tim pendiri](https://sigap-black.vercel.app/#pendiri) menampilkan Khaira, Hilma, Ghaitsa, dan Olivia.
+
 ## Produksi di Vercel dan Supabase
 
 Konfigurasi produksi memakai dua migrasi di `supabase/migrations`, fungsi Supabase `sigap-auth` dan tiga variabel Vercel khusus Production. Pertahankan ketiganya saat melakukan deployment ulang. Kunci administrator Supabase tetap berada di fungsi Supabase.
