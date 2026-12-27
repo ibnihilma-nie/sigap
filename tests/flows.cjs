@@ -161,6 +161,59 @@ module.exports = function exerciseFlows(provision) {
     assert.equal(s.requests(), 0)
   })
 
+  test('Sigi reacts to sent messages, preserves old faces and keeps urgent support still', async () => {
+    const b = await browser()
+    const guest = b.go('sigi')
+    assert.match(guest, /class="guest-chat"/)
+    assert.match(guest, /data-expression="hello" data-motion="idle"/)
+    const send = (message) => {
+      const json = JSON.stringify(message)
+      return b.run('reply(interpret(' + json + '),' + json + ')')
+    }
+    const initial = b.requests()
+    await send('aku lagi sedih 😢')
+    assert.match(b.run('chatMascot(true)'), /data-expression="concern" data-motion="reply"/)
+    await b.run('actions.answer(0)')
+    assert.match(b.run('chatMascot()'), /data-expression="comfort"/)
+    for (const [message, face] of [
+      ['Aku mau cerita soal kelas tadi', 'listen'],
+      ['Aku bingung harus gimana?', 'think'],
+      ['Aku nggak senang', 'comfort'],
+      ['Aku lagi kesal dan kecewa', 'concern'],
+      ['Mereka senang mengejekku 😊', 'concern'],
+      ['Makasih, sekarang aku lega!', 'happy'],
+      ['Apa itu perundungan?', 'read']
+    ]) {
+      await send(message)
+      assert.match(b.run('chatMascot()'), new RegExp('data-expression="' + face + '"'))
+    }
+    assert.match(b.run('chatBody()'), /href="#sc-face-concern"[\s\S]*href="#sc-face-happy"[\s\S]*href="#sc-face-read"/)
+    await send('aku belum aman')
+    assert.equal(b.state.step, 'danger')
+    assert.equal(b.run('chatMascot(true)'), '')
+    assert.doesNotMatch(b.run('chatBody()'), /chat-mini|sc-face|chat-sigi/)
+    assert.equal(b.requests(), initial)
+    assert.equal(b.state.reports.length, 0)
+  })
+
+  test('Opening saved chats, changing skins and starting over do not replay the nod', async () => {
+    const b = await browser('?coba=siswa')
+    b.go('sigi')
+    await b.run("reply('story','Aku sedih')")
+    const id = b.state.thread.id
+    await b.run('actions.fresh()')
+    assert.match(b.html(), /data-expression="hello" data-motion="idle"/)
+    await b.run('actions.resume(' + JSON.stringify(id) + ')')
+    assert.match(b.html(), /data-expression="concern" data-motion="idle"/)
+    await b.run("actions.chooseSkin('ocean')")
+    assert.match(b.run('chatView()'), /data-skin="ocean"[\s\S]*data-expression="concern" data-motion="idle"/)
+    await b.run('actions.toggleMotion()')
+    assert.match(b.run('chatMascot(true)'), /data-motion="idle"/)
+    assert.match(b.run('chatView()'), /class="chat-layout still"/)
+    assert.ok(b.state.chats.every(row => row.length === 3))
+    assert.equal(b.requests(), 0)
+  })
+
   test('Static bundle, landing page and private server files', async () => {
     const b = await browser()
     for (const [, file] of index.matchAll(/(?:href|src)="\.\/(.*?)"/g))

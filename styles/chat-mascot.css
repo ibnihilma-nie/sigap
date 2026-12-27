@@ -1,0 +1,139 @@
+/* The shell and headset take the selected colors. Keep the eyes and cheeks natural. */
+.chat-layout {
+  --shell: #6198ed;
+  --curl: #a1d7ff;
+  --ribbon: #e6cfff;
+  --cape: #b493ef;
+  --edge: #7861d4;
+}
+.chat-layout[data-skin="mint"] {
+  --shell: #48b4b6;
+  --curl: #8fe7de;
+  --ribbon: #aef6e5;
+  --cape: #65d1af;
+  --edge: #2e9d88;
+}
+.chat-layout[data-skin="sunset"] {
+  --shell: #f39b73;
+  --curl: #ffd7a3;
+  --ribbon: #ffcbd6;
+  --cape: #ef91ae;
+  --edge: #bd537f;
+}
+.chat-layout[data-skin="ocean"] {
+  --shell: #439de4;
+  --curl: #9beafa;
+  --ribbon: #b8f2ff;
+  --cape: #67c4e5;
+  --edge: #4286c4;
+}
+.chat-mascot {
+  position: absolute;
+  right: 3%;
+  top: 0;
+  width: 26%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  container-type: size;
+  pointer-events: none;
+}
+.chat-sigi {
+  width: 100%;
+  width: min(100%, 126cqh, 174px);
+  overflow: visible;
+}
+.chat-mini {
+  width: 100%;
+  height: 100%;
+}
+.chat-motion { margin: 14px 0; }
+.guest-chat .chat-title { gap: 8px; }
+.guest-chat .chat-title .heading { flex: 1; }
+.guest-chat .chat-mascot {
+  position: static;
+  container-type: normal;
+  width: min(23vw, 100px);
+  height: auto;
+}
+.guest-chat .chat-mascot:empty { display: none; }
+.guest-chat .chat-sigi { width: 100%; }
+@media (max-width: 760px) {
+  .chat-mascot { right: 0; width: 23%; }
+}
+@media (max-width: 375px) {
+  .guest-chat .chat-title { gap: 5px; }
+  .guest-chat .chat-title .icon-only { width: 34px; height: 34px; }
+}
+
+body:has(.guest-chat) .greeting-scene * { animation: none; }
+.sc-nod {
+  transform-origin: 110px 127px;
+  transform: rotate(var(--tilt, 0deg));
+}
+[data-expression="think"] .sc-nod { --tilt: 9deg; }
+[data-expression="listen"] .sc-nod { --tilt: -5deg; }
+[data-expression="concern"] .sc-nod { --tilt: -4deg; }
+[data-expression="hello"] .sc-nod { --tilt: -6deg; }
+.sc-accent, .sc-prop, .sc-eyes {
+  transform-origin: center;
+  transform-box: fill-box;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-motion { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The gesture runs once per draft and once on send, never on opening history. */
+  .chat-layout:not(.still) [data-motion="listening"] { --gesture: sc-listen; --duration: 1.45s; }
+  .chat-layout:not(.still) [data-motion="reply"] { --gesture: sc-reply; --duration: 1.3s; }
+  .chat-sigi:not([data-motion="idle"]) .sc-nod {
+    animation: var(--gesture, none) var(--duration, 0s) ease-in-out;
+  }
+  .chat-layout:not(.still) .chat-sigi:not([data-motion="idle"]) .sc-nod .sc-features {
+    animation: sc-glance var(--duration) ease-in-out;
+  }
+  .chat-layout:not(.still) .chat-sigi:not([data-motion="idle"]) .sc-nod .sc-eyes {
+    animation: sc-blink var(--duration) ease-in-out;
+  }
+  .chat-layout:not(.still) [data-motion="reply"] .sc-prop { animation: sc-hold 1.1s ease-in-out; }
+  .chat-layout:not(.still) [data-motion="reply"] .sc-accent { animation: sc-accent .85s ease-out; }
+  .chat-layout:not(.still) [data-motion="listening"] .sc-accent { animation: sc-pulse 1.45s ease-in-out; }
+}
+
+/* The forehead dips towards the viewer, the face follows a little later. */
+@keyframes sc-listen {
+  0%, 100% { transform: rotate(var(--tilt, 0deg)); }
+  12% { transform: translateY(-2px) rotate(-4deg); }
+  31% { transform: translateY(7px) rotate(-5deg) scaleY(.946); }
+  51% { transform: translateY(-2px) rotate(-7deg); }
+  70% { transform: translateY(4px) rotate(-6deg) scaleY(.969); }
+}
+@keyframes sc-reply {
+  0%, 100% { transform: rotate(var(--tilt, 0deg)); }
+  12% { transform: translateY(-3px) rotate(1deg); }
+  31% { transform: translateY(6px) rotate(2deg) scaleY(.94); }
+  56% { transform: translateY(-1px) rotate(-2deg); }
+  70% { transform: translateY(3px) rotate(-2deg) scaleY(.97); }
+}
+@keyframes sc-glance {
+  0%, 10%, 52%, 100% { transform: translateY(0); }
+  34% { transform: translateY(5px); }
+  73% { transform: translateY(2px); }
+}
+@keyframes sc-blink {
+  0%, 22%, 41%, 100% { scale: 1 1; }
+  30%, 33% { scale: 1 .115; }
+}
+@keyframes sc-hold {
+  0%, 100% { transform: translateY(0); }
+  56% { transform: translateY(-3px) scale(1.055); }
+}
+@keyframes sc-accent {
+  0% { opacity: 0; transform: translateY(8px) scale(.7); }
+  62% { opacity: 1; transform: translateY(-1px) scale(1.08); }
+}
+@keyframes sc-pulse {
+  32%, 72% { transform: scale(.86); opacity: .5; }
+  53% { transform: scale(1.05); opacity: 1; }
+}

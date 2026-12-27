@@ -124,6 +124,12 @@ document.addEventListener('click',e=>{
   }
   if(action)runAction(actions[action.dataset.action],[action.dataset.value,action],action)
 })
+// One listening gesture per draft. The input event alone is enough.
+document.addEventListener('input',e=>{
+  if(!e.target.matches('.composer input[name="text"]')||motionPaused)return
+  const sigi=qs('.chat-sigi')
+  if(sigi&&sigi.dataset.motion!=='listening')sigi.dataset.motion='listening'
+})
 document.addEventListener('change',e=>{
   if(e.target.name==='role'&&qs('#codeLabel')){
     const bk=e.target.value==='bk'

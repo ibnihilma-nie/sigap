@@ -98,7 +98,13 @@ async function persistChat(){
 }
 function focusLatest(){
   const log=qs('.conversation')
-  if(log)log.scrollTop=log.scrollHeight
+  if(!log)return
+  // A tall set of choices should not push Sigi's face and reply off a small screen.
+  const messages=log.querySelectorAll?.('.message')
+  const last=messages?.[messages.length-1]
+  if(!last)return
+  const top=last.getBoundingClientRect().top-log.getBoundingClientRect().top
+  log.scrollTop=Math.max(0,log.scrollTop+top-12)
 }
 function outfit(){
   if(state.step==='danger')return 'classic'
@@ -108,19 +114,21 @@ function outfit(){
   if(state.safe&&state.path==='self')return 'sunset'
   return 'classic'
 }
-function chatMascot(){
-  if(state.step==='danger')return ''
-  if(state.step==='learn'||state.step==='digital')return sigi('baca')
-  if(state.safe&&['self','story'].includes(state.path))return sigi('peluk')
-  return sigi('dengar')
+// Recover past guided replies from their text without adding fields to saved chats.
+const replySteps = new Map(Object.entries(flows).map(([step, [text]]) => [text, step]))
+function replyExpression(index) {
+  if (state.step === 'danger') return null
+  const step = index === state.chats.length - 1 ? state.step : replySteps.get(state.chats[index][0])
+  const previous = state.chats[index - 1]
+  return chatExpression(step, previous?.[2] ? previous[0] : '')
 }
-function paintChat(){
+function paintChat(react=false){
   const log=qs('.conversation')
   if(!log)return
-  log.innerHTML=chatBody()
   qs('.chat-layout').dataset.skin=outfit()
   const art=qs('.chat-mascot')
-  if(art)art.innerHTML=chatMascot()
+  if(art)art.innerHTML=chatMascot(react)
+  log.innerHTML=chatBody()
   focusLatest()
 }
 async function reply(next,text){
@@ -139,7 +147,7 @@ async function reply(next,text){
   state.step=next
   state.chats.push([text,hour(),true],[flows[next][0],hour(),false])
   state.chats=state.chats.slice(-100)
-  paintChat()
+  paintChat(true)
   if(!state.user)return
   state.saving=true
   try{await persistChat()}
@@ -151,7 +159,7 @@ function chatBody(){
   const category={self:'Mengalami',witness:'Saksi',reflect:'Refleksi tindakan',story:'Bercerita'}[state.path]
   const recommend=state.safe&&['witness','self'].includes(state.path)
   const suggested={learn:2,reflectNext:0,sorry:0,digital:2,storyNext:1,pause:1}[state.step]
-  return state.chats.map(([msg,time,mine])=>`<div class="message ${mine?'mine':''}">${mine?icon('CircleUserRound',32):state.step==='danger'?icon('Shield',32):chatAvatar}<div><div class="bubble">${esc(msg)}</div><small>${esc(time)}</small></div></div>`).join('')+
+  return state.chats.map(([msg,time,mine],i)=>`<div class="message ${mine?'mine':''}">${mine?icon('CircleUserRound',32):replyAvatar(i)}<div><div class="bubble">${esc(msg)}</div><small>${esc(time)}</small></div></div>`).join('')+
     `${state.unsaved?notice('Pesan belum tersimpan. '+btn('retryChat','Coba lagi','','inline'),'Info','warn'):''}
     <div class="replies ${state.step==='start'?'opening':''}">
     ${category&&state.step!=='danger'?`<div class="chat-context"><span class="pill">${category}</span>${btn('changePath','Ubah pilihan','','inline')}</div>`:''}
@@ -165,9 +173,10 @@ function chatView(){
     state.chats.push([flows[state.step][0],hour(),false])
   }
   const guest=!state.user
-  return `<section class="chat-layout" data-skin="${outfit()}">
+  return `<section class="chat-layout${motionPaused?' still':''}" data-skin="${outfit()}">
     <div class="chat-title">${heading('SIGI Chat',guest?'Chat tamu hanya di tab ini. Hindari informasi pribadi.':preview?'Coba tampilan Sigi dan buka riwayat dengan ikon mahkota.':'Jawaban terpandu · Chat disimpan di akunmu.')}
-    ${guest?btn('closeGuest','Tutup SIGI Chat','X','icon-only'):`<span class="chat-mascot">${chatMascot()}</span>`}</div>
+    <span class="chat-mascot">${chatMascot()}</span>
+    ${guest?btn('closeGuest','Tutup SIGI Chat','X','icon-only'):''}</div>
     <article class="chat panel">
       <header class="spread">${btn('help','Bantuan segera','Phone','inline')}<div class="row">
       ${btn('skin','Tampilan Sigi','Smile',preview?'inline demo-outfit':'icon-only')}
@@ -218,7 +227,16 @@ actions.deleteChat=async id=>{
   render()
 }
 actions.skin=()=>dialog('Tampilan Sigi',`<p>Pilih Otomatis agar warna Sigi mengikuti situasi percakapanmu.</p><div class="skin-list">
-  ${Object.entries({auto:'Otomatis',classic:'Klasik',mint:'Daun',sunset:'Senja',ocean:'Laut'}).map(([id,title],i)=>`<button class="choice ${state.skin===id?'selected':''}" data-action="chooseSkin" data-value="${id}" data-skin="${id}">${avatar}${title}${i>1?icon('Crown',17):''}</button>`).join('')}</div>`)
+  ${Object.entries({auto:'Otomatis',classic:'Klasik',mint:'Daun',sunset:'Senja',ocean:'Laut'}).map(([id,title],i)=>`<button class="choice ${state.skin===id?'selected':''}" data-action="chooseSkin" data-value="${id}" data-skin="${id}">${avatar}${title}${i>1?icon('Crown',17):''}</button>`).join('')}</div>
+  ${btn('chatMotion',motionPaused?'Aktifkan animasi Sigi':'Jeda animasi Sigi','Smile','choice chat-motion')}
+  <p class="meta">Ekspresi Sigi mengikuti kata-kata dan pilihan yang kamu kirim. Sigi bisa salah memahami ceritamu.</p>`)
+actions.chatMotion=()=>{
+  actions.toggleMotion()
+  const mascot=qs('.chat-sigi')
+  if(mascot)mascot.dataset.motion='idle'
+  qs('.chat-layout')?.classList.toggle('still',motionPaused)
+  modal.close()
+}
 actions.chooseSkin=async skin=>{
   if(!premium()&&!['classic','auto'].includes(skin))return dialog('Tampilan Premium',`<p>Pilih warna Sigi favoritmu di semua percakapan dengan Premium sekolah.</p>${premiumLink()}${link('paket','Jelajahi Premium','Crown','inline')}`)
   if(state.user)await api('skin',{skin})
