@@ -9,9 +9,7 @@ const icon = (name, size=21) => `<svg width="${size}" height="${size}" viewBox="
 const link = (url, label, symbol='', cls='button') => `<a href="#${esc(url)}" class="${cls}">${symbol?icon(symbol):''}${esc(label)}</a>`
 const btn = (action, label, symbol='', cls='button', value='') => `<button type="button" data-action="${action}" data-value="${esc(value)}" class="${cls}" aria-label="${esc(label)}" title="${esc(label)}">${symbol?icon(symbol):''}${cls.includes('icon-only')?'':esc(label)}</button>`
 const logo = `<a class="logo" href="#beranda" aria-label="SIGAP, beranda"><img src="assets/logo.svg" alt="">sigap.</a>`
-const sigi = (cls='') => `<img class="sigi ${cls}" src="assets/sigi.webp" alt="Sigi, maskot perisai biru ungu">`
-const scene = `<div class="scene" role="img" aria-label="Sigi mengulurkan tangan di halaman sekolah"></div>`
-const avatar = `<span class="avatar">${sigi()}</span>`
+const avatar = '<span class="avatar"><img class="sigi" src="assets/sigi-profil.webp" alt=""></span>'
 const blankState=()=>({
   user:null, role:'siswa', partners:[], seen:new Set(), events:new Set(), reports:[], chats:[], step:'start',
   checks:[], appointments:[], readAlerts:false, notes:[], sort:'all', draft:null,

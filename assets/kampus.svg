@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 862 525">
+  <defs>
+    <linearGradient id="sky" x2=".25" y2="1">
+      <stop stop-color="#ddd8ff"/><stop offset=".35" stop-color="#cfe1ff"/><stop offset=".82" stop-color="#f9efff"/><stop offset="1" stop-color="#fffaff"/>
+    </linearGradient>
+    <radialGradient id="light"><stop stop-color="#fffdff"/><stop offset="1" stop-color="#f4f4ff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="grass" x2=".2" y2="1"><stop stop-color="#d9dbff"/><stop offset="1" stop-color="#f8f6ff"/></linearGradient>
+    <linearGradient id="roof" x2="1" y2=".28"><stop stop-color="#c6b9ff"/><stop offset="1" stop-color="#9088ea"/></linearGradient>
+    <linearGradient id="wall" x2=".1" y2="1"><stop stop-color="#cecfff"/><stop offset=".19" stop-color="#fbfaff"/><stop offset="1" stop-color="#e3e6ff"/></linearGradient>
+    <linearGradient id="pane" x2=".4" y2="1"><stop stop-color="#8f99e7"/><stop offset="1" stop-color="#c0cbff"/></linearGradient>
+    <linearGradient id="leaf" x2=".55" y2=".7"><stop stop-color="#a5ebdf"/><stop offset="1" stop-color="#74bade"/></linearGradient>
+    <linearGradient id="cloud" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#f3edff" stop-opacity=".5"/></linearGradient>
+    <path id="puff" d="M0 48Q5 21 33 26C43-10 89-8 101 21Q135 14 140 48Z" fill="url(#cloud)"/>
+    <path id="bush" d="M0 40C-3 24 8 14 19 19C23-7 56-5 58 22C74 13 88 27 83 39Z" fill="url(#leaf)"/>
+    <g id="tree">
+      <path d="M0 0C-35 1-54-42-25-67C-30-112 28-114 26-68C61-43 35 0 0 0" fill="url(#leaf)"/>
+      <path d="M-2 18V-55M-2-12l14-19M-2-20l-13-14" fill="none" stroke="#777fc6" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g id="window">
+      <rect width="23" height="24" rx="2" fill="#fff"/>
+      <rect x="1" y="1" width="21" height="21" rx="1" fill="url(#pane)"/>
+      <path d="M3 1h11L1 15V4Z" fill="#fff" opacity=".17"/>
+    </g>
+    <g id="pair"><use href="#window"/><use href="#window" x="31"/></g>
+    <g id="wing"><use href="#pair"/><use href="#pair" y="39"/></g>
+    <path id="sparkle" d="M0-14Q2-2 12 0Q2 2 0 14Q-2 2-12 0Q-2-2 0-14Z"/>
+  </defs>
+  <path d="M57 335C-34 148 129 15 269 32C461 52 571-24 723 22C866 65 876 253 811 375Q520 470 57 335Z" fill="url(#sky)"/>
+  <ellipse cx="316" cy="258" rx="371" ry="281" fill="url(#light)"/>
+  <use href="#puff" transform="translate(632 75) scale(1.08)"/>
+  <use href="#puff" transform="translate(38 167) scale(.83)"/>
+  <use href="#puff" transform="translate(721 175) scale(1.23)"/>
+  <path fill="#e4e4ff" d="M405 356Q487 253 570 308Q644 244 725 298Q805 222 862 283V408H428Z"/>
+  <path fill="url(#grass)" d="M21 360C89 262 232 365 443 347S702 309 862 362V525H56Z"/>
+  <path d="M862 381Q802 347 666 361C399 384 854 394 720 506H481Q741 441 488 410Q346 378 573 351Q730 328 862 363Z" fill="#fcfaff" opacity=".8"/>
+  <g opacity=".89">
+    <use href="#tree" transform="translate(507 333) scale(.74)"/>
+    <rect x="530" y="258" width="244" height="96" rx="4" fill="url(#wall)"/>
+    <rect x="530" y="346" width="244" height="9" fill="#ced0fc"/>
+    <path d="M513 264L545 226L756 224L791 264Z" fill="url(#roof)" stroke="#c3bdfb" stroke-linejoin="round" stroke-width="4"/>
+    <use href="#wing" x="543" y="277"/><use href="#wing" x="709" y="277"/>
+    <path d="M651 204V151" stroke="#7b85bd" stroke-width="3"/>
+    <circle cx="651" cy="151" r="3.5" fill="#8286c7"/>
+    <path d="M653 154C667 150 672 161 689 157V181C675 184 666 174 653 179Z" fill="white"/>
+    <path d="M653 154C667 150 672 161 689 157V169C675 172 666 162 653 167Z" fill="#ef7693"/>
+    <path d="M601 251L651 201L701 251V355H601Z" fill="#b4b4ee"/>
+    <path d="M606 248L651 202L696 248V355H606Z" fill="#fcfaff"/>
+    <path d="M595 248L651 193L707 248" stroke="#a1a4f3" stroke-width="11" fill="none" stroke-linejoin="round"/>
+    <path d="M593 245L651 190L709 245" stroke="#e9e7ff" stroke-width="6" fill="none" stroke-linejoin="round"/>
+    <circle cx="651" cy="244" r="17.5" fill="#fff" stroke="#afb4f7" stroke-width="4"/>
+    <path d="M651 233V244H660" stroke="#7b84cb" stroke-width="2.7" fill="none" stroke-linecap="round"/>
+    <use href="#window" x="614" y="275"/><use href="#window" x="640" y="275"/><use href="#window" x="666" y="275"/>
+    <path d="M618 308H685V355H618Z" fill="url(#wall)"/>
+    <rect x="629" y="310" width="44" height="42" fill="url(#pane)"/>
+    <path d="M651 310V352" stroke="#d5dbff" stroke-width="2"/>
+    <path d="M615 308H688M621 354H682" stroke="#c3c8fc" stroke-width="7" stroke-linecap="round"/>
+    <use href="#tree" x="804" y="340"/>
+    <use href="#bush" transform="translate(490 311) scale(1.18)"/>
+    <use href="#bush" transform="translate(547 334) scale(.77)"/>
+    <use href="#bush" transform="translate(731 330) scale(.85)"/>
+    <use href="#bush" x="802" y="324"/>
+  </g>
+  <path d="M0 340Q92 250 349 346Q45 286 60 349Q80 386 402 421C112 420-7 400 0 340Z" fill="#fff" opacity=".88"/>
+  <path d="M21 322Q43 379 337 425Q-39 414 21 322Z" fill="#cfc6ff"/>
+  <ellipse cx="340" cy="446" rx="243" ry="24" fill="#e2deff"/>
+  <use href="#sparkle" x="142" y="141" fill="#fff"/>
+  <use href="#sparkle" x="563" y="169" fill="#fff"/>
+  <use href="#sparkle" x="100" y="259" fill="#abb3fc"/>
+  <use href="#sparkle" x="741" y="171" fill="#fff"/>
+</svg>

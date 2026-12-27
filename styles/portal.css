@@ -16,7 +16,7 @@
 .rail-bottom{margin-top:auto;display:grid;gap:9px}
 .rail-bottom .choice{color:#5142bf;font-size:.96rem;box-shadow:var(--elev)}
 .avatar{position:relative;border-radius:50%;display:block;width:46px;height:46px;flex:none;background:linear-gradient(145deg,#d5eaff,#dcd5ff);overflow:hidden}
-.avatar .sigi{width:215%;max-width:none;position:absolute;top:-9%;left:-55%}
+.avatar img.sigi{width:218%;max-width:none;position:absolute;top:-40%;left:-57%}
 .shade{display:none}
 .workspace{min-width:0;width:100%;max-width:1470px;margin:0 auto}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 26px;min-height:76px;margin-bottom:20px}
@@ -39,7 +39,7 @@
 .welcome h1{font-size:clamp(1.9rem,3vw,3.25rem)}
 .welcome p{font-size:clamp(1rem,1.15vw,1.18rem);max-width:43ch;margin:12px 0 22px;line-height:1.43}
 .welcome>div:first-child{width:56%}
-.welcome .scene{width:53%;right:-2%;top:48%;transform:translateY(-50%);z-index:-1;mix-blend-mode:multiply;mask-image:linear-gradient(90deg,transparent,#000 13%)}
+.welcome .scene{width:53%;right:-2%;top:48%;transform:translateY(-50%);z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 13%)}
 .welcome .button{padding:.8rem 1.4rem}
 .track{background-color:#e7eeff;border:1px solid white;border-radius:18px;display:grid;grid-template-columns:auto 1fr auto;gap:13px;align-items:center;padding:20px 15px}
 .track h3{font-size:1.12rem}
@@ -88,7 +88,6 @@ input::file-selector-button{background:#ede9ff;color:#4536bb;border:none;padding
 .critical{color:#a1393a}
 .chat-layout{height:calc(100dvh - 132px);min-height:530px;display:flex;flex-direction:column}
 .chat-title{position:relative;overflow:hidden;padding:5px 24px 20px;flex-shrink:0}
-.chat-title .sigi{position:absolute;width:300px;right:0;top:-14px}
 .chat-title .heading{max-width:70%}
 .chat-title .heading p{max-width:49ch}
 .chat.panel{display:flex;flex-direction:column;padding:12px 0 0;border-radius:26px;flex:1;min-height:0;background:#ffffffd4;box-shadow:0 8px 28px #5743d122;overflow:hidden}
