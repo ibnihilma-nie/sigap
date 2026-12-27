@@ -42,24 +42,8 @@
 }
 .lesson-intro h2 { margin-bottom: 8px; }
 .portal .lesson-intro .pose { width: clamp(80px, 8vw, 105px); }
-.chat-mascot {
-  position: absolute;
-  right: 3%;
-  top: 0;
-  width: 23%;
-  height: 100%;
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  container-type: size;
-}
-.chat-mascot .pose {
-  width: 100%;
-  width: min(100%, 100cqh, 160px);
-}
 @media (max-width: 760px) {
   .lesson-intro .pose { width: clamp(78px, 24vw, 108px); }
-  .chat-mascot { right: 0; }
   .welcome .campus .pose { width: 51%; top: 49%; left: 14%; }
 }
 @media (max-width: 570px) {

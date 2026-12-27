@@ -2,7 +2,9 @@
 
 SIGAP menghubungkan siswa, Guru BK, keluarga, dan pengelola sekolah. Siswa bisa menggunakan SIGI Chat, Berani Lapor, dan Mental Mapping. Laporan hanya dikirim setelah siswa meninjau dan mengonfirmasinya.
 
-Di [beranda](https://sigap-black.vercel.app/), Sigi melambaikan tangan dan mengedipkan mata. Gunakan tombol jeda di samping ilustrasi untuk menghentikan atau memutar kembali animasi. Sigi tetap diam jika perangkat mengaktifkan pengaturan kurangi gerakan. Foto profil selalu statis. Pose di SIGI Chat berubah mengikuti percakapan.
+Di [beranda](https://sigap-black.vercel.app/), Sigi melambaikan tangan dan mengedipkan mata. Gunakan tombol jeda di samping ilustrasi untuk menghentikan atau memutar kembali animasi. Sigi tetap diam jika perangkat mengaktifkan pengaturan kurangi gerakan. Foto profil selalu statis.
+
+Di [SIGI Chat](https://sigap-black.vercel.app/#sigi), Sigi mengangguk saat pengguna mulai mengetik. Gerak ini hanya memerlukan peristiwa input. Setelah pesan dikirim, browser memilih ekspresi berdasarkan kata, emoji, dan alur percakapan. Aturan ini bisa salah menangkap maksud pesan. Ekspresi tidak disimpan dan tidak memengaruhi jawaban, penilaian, atau laporan. Saat chat dibuka kembali, ekspresi ditampilkan tanpa memutar ulang gerakan. Pada alur bantuan mendesak, ikon perisai menggantikan maskot. Pilihan **Tampilan Sigi → Jeda animasi Sigi** berlaku untuk chat dan beranda selama halaman tetap terbuka.
 
 ## Mode coba tanpa akun
 
