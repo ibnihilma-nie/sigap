@@ -1,5 +1,5 @@
 'use strict'
-const { groups, code, day, dateLabel, date, str, oneOf, check, access } = require('./store')
+const { groups, code, day, dateLabel, date, str, oneOf, check, access, canAttend } = require('./store')
 
 function youtube(input) {
   let url
@@ -160,29 +160,25 @@ async function api(store, op, b, u) {
         409
       )
       await run(
-        'INSERT INTO schedules VALUES(?,?,?,?,?,?) ON CONFLICT(school) DO UPDATE SET id=excluded.id,start=excluded.start,"end"=excluded."end",token=excluded.token,"groupsJson"=excluded."groupsJson"',
+        `INSERT INTO schedules(id,school,start,"end","groupsJson") VALUES(?,?,?,?,?)
+         ON CONFLICT(school) DO UPDATE SET id=excluded.id,start=excluded.start,"end"=excluded."end","groupsJson"=excluded."groupsJson"`,
         code(),
         school,
         b.start,
         b.end,
-        code(4),
         JSON.stringify(selected)
       )
       break
     }
-    case 'unlock':
+    case 'start-mapping':
     case 'finish':
     case 'share': {
       student()
       const s = await get('SELECT * FROM schedules WHERE school=?', school)
       check(s && s.start <= day() && day() <= s.end, 'Tes belum dibuka atau sudah ditutup.')
       const r = await get('SELECT * FROM reflections WHERE owner=? AND schedule=?', id, s.id)
-      if (op === 'unlock') {
-        check(
-          str(b.token, 24).toUpperCase() === s.token,
-          'Token tidak cocok. Periksa kode dari Guru BK.',
-          403
-        )
+      if (op === 'start-mapping') {
+        check(b.id === s.id, 'Jadwal telah berubah. Buka kembali Mental Mapping.', 409)
         check(!r?.completed, 'Kamu sudah menyelesaikan tes ini.')
         await run(
           'INSERT INTO reflections(schedule,owner,school) VALUES(?,?,?) ON CONFLICT DO NOTHING',
@@ -273,17 +269,22 @@ async function api(store, op, b, u) {
       const url = b.url ? youtube(b.url) : ''
       const body = str(b.body || '', 1800, 0)
       const seminar = b.seminar ? date(b.seminar) : null
-      if (seminar) check(seminar >= day(), 'Pilih tanggal mendatang.')
+      const audience = seminar ? oneOf(b.audience, ['siswa', 'keluarga']) : null
+      if (seminar) {
+        check(seminar >= day(), 'Pilih tanggal mendatang.')
+        check(audience === 'siswa' || premium, 'Seminar orang tua termasuk paket Premium.', 403)
+      }
       check(bytes || url || body, 'Tambahkan PDF, video, atau isi materi.')
       await run(
-        'INSERT INTO materials(id,school,title,body,url,pdf,seminar) VALUES(?,?,?,?,?,?,?)',
+        'INSERT INTO materials(id,school,title,body,url,pdf,seminar,audience) VALUES(?,?,?,?,?,?,?,?)',
         code(),
         school,
         str(b.title, 120),
         body,
         url,
         bytes,
-        seminar
+        seminar,
+        audience
       )
       break
     }
@@ -313,14 +314,13 @@ async function api(store, op, b, u) {
     }
     case 'event': {
       const material = str(b.id, 32)
-      access(
-        await get(
-          'SELECT id FROM materials WHERE id=? AND (school IS NULL OR school=?) AND hidden=0 AND seminar>=?',
-          material,
-          school,
-          day()
-        )
+      const event = await get(
+        'SELECT audience FROM materials WHERE id=? AND (school IS NULL OR school=?) AND hidden=0 AND seminar>=?',
+        material,
+        school,
+        day()
       )
+      access(event && canAttend(u, event.audience))
       if (b.cancel) await run('DELETE FROM enrollments WHERE material=? AND owner=?', material, id)
       else await run('INSERT INTO enrollments VALUES(?,?) ON CONFLICT DO NOTHING', material, id)
       break

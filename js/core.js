@@ -22,7 +22,7 @@ const roles={
 }
 const premium=()=>state.user?.plan==='premium'
 const menus = {
-  siswa:[['siswa','Beranda','Home'],['belajar','Belajar','BookOpen'],['kuesioner','Mental Mapping','ClipboardCheck'],['sigi','SIGI Chat','MessageCircleMore'],['lapor','Berani Lapor','Megaphone'],['riwayat','Status Laporan','FileText'],['pendampingan','Pendampingan','HandHeart'],['profil','Profil','CircleUserRound']],
+  siswa:[['siswa','Beranda','Home'],['belajar','Belajar','BookOpen'],['seminar','Seminar siswa','CalendarDays'],['kuesioner','Mental Mapping','ClipboardCheck'],['sigi','SIGI Chat','MessageCircleMore'],['lapor','Berani Lapor','Megaphone'],['riwayat','Status Laporan','FileText'],['pendampingan','Pendampingan','HandHeart'],['profil','Profil','CircleUserRound']],
   bk:[['bk','Ringkasan','LayoutDashboard'],['kasus','Laporan Masuk','Inbox'],['hasil','Mental Mapping','ClipboardCheck'],['jadwal','Pendampingan','CalendarDays'],['belajar','Materi Edukasi','BookOpen'],['profil','Profil','CircleUserRound']],
   keluarga:[['keluarga','Beranda','Home'],['belajar','Ruang Belajar','BookOpen'],['parenting','Panduan Parenting','BookHeart'],['seminar','Seminar','CalendarDays'],['sigi','SIGI Chat','MessageCircleMore'],['konsultasi','Konsultasi','MessagesSquare'],['profil','Profil','CircleUserRound']],
   admin:[['admin','Ringkasan','LayoutDashboard'],['sekolah','Sekolah Mitra','School'],['akun','Akun & Akses','UserCog'],['konten','Konten Edukasi','BookOpen'],['pengaturan','Pengaturan','Settings']]

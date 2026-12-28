@@ -1,5 +1,5 @@
 'use strict'
-const { digest, access, check } = require('./store')
+const { digest, access, check, canAttend } = require('./store')
 const { api } = require('./api')
 
 async function payload(req, op) {
@@ -42,7 +42,7 @@ async function download(store, op, u) {
   const row =
     kind === 'module'
       ? await store.get(
-          `SELECT pdf AS bytes,'application/pdf' AS mime FROM materials
+          `SELECT pdf AS bytes,'application/pdf' AS mime,seminar,audience FROM materials
      WHERE id=? AND hidden=0 AND (school IS NULL OR school=?)`,
           id || '',
           u.school
@@ -57,6 +57,7 @@ async function download(store, op, u) {
           )
         : null
   access(row?.bytes)
+  if (row.seminar) access(u.role === 'bk' || canAttend(u, row.audience))
   return { file: row, kind }
 }
 function handler(database, { origin, hosted = false } = {}) {
@@ -95,7 +96,7 @@ function handler(database, { origin, hosted = false } = {}) {
       const b = read ? null : await payload(req, op)
       const db = await database()
       if (!read) {
-        const sensitive = ['register', 'login', 'apply', 'join', 'unlock'].includes(op)
+        const sensitive = ['register', 'login', 'apply', 'join', 'start-mapping'].includes(op)
         const ip = hosted ? req.headers['x-vercel-forwarded-for'] || req.headers['x-forwarded-for'] : null
         const actor =
           key && !['login', 'register', 'apply'].includes(op)

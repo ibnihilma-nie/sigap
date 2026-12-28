@@ -12,13 +12,15 @@ Buka [Coba Premium](https://sigap-black.vercel.app/?coba=siswa#sigi) untuk memil
 
 Mode ini menggunakan data sementara di memori halaman. Perubahan hilang saat keluar atau memuat ulang halaman. Mode coba tidak memanggil API akun, mengaktifkan langganan, mengunggah berkas, atau mengirim laporan ke sekolah.
 
-[Coba Mental Mapping](https://sigap-black.vercel.app/?coba=siswa#kuesioner) memuat seluruh 86 butir dalam empat bagian. Token coba terisi otomatis. Pilih **Mulai Mental Mapping**, lalu gunakan rentang nomor untuk berpindah bagian. Mode coba dan API sekolah menggunakan pertanyaan yang sama dari `js/questions.js`. Sesi sekolah tetap memerlukan token dari Guru BK.
+[Tes mandiri](https://sigap-black.vercel.app/#kuesioner) dapat dimulai tanpa akun atau token. Jawaban dan ringkasan hanya ada di tab pengguna. [Coba tes sekolah](https://sigap-black.vercel.app/?coba=siswa#kuesioner) memuat 86 pertanyaan yang sama dari `js/questions.js`. Pilih **Mulai Mental Mapping** dan gunakan rentang nomor untuk berpindah bagian.
+
+Di mode coba, buka [seminar siswa gratis](https://sigap-black.vercel.app/?coba=siswa#seminar) atau [seminar orang tua Premium](https://sigap-black.vercel.app/?coba=keluarga#seminar). Pilih **Detail seminar** untuk mendaftar atau membatalkan pendaftaran. Jadwal dan pendaftaran di mode coba hanya berlaku di tab tersebut.
 
 Bagian [Edukasi](https://sigap-black.vercel.app/#edukasi) memuat tiga video YouTube serta e-modul. Bagian [Founder](https://sigap-black.vercel.app/#founder) menampilkan Khaira, Hilma, Ghaitsa, dan Olivia.
 
 ## Produksi di Vercel dan Supabase
 
-Konfigurasi produksi memakai dua migrasi di `supabase/migrations`, fungsi Supabase `sigap-auth` dan tiga variabel Vercel khusus Production. Pertahankan ketiganya saat melakukan deployment ulang. Kunci administrator Supabase tetap berada di fungsi Supabase.
+Konfigurasi produksi memakai tiga migrasi di `supabase/migrations`, fungsi Supabase `sigap-auth` dan tiga variabel Vercel khusus Production. Pertahankan ketiganya saat melakukan deployment ulang. Kunci administrator Supabase tetap berada di fungsi Supabase.
 
 | Variabel | Kegunaan |
 | --- | --- |
@@ -26,7 +28,7 @@ Konfigurasi produksi memakai dua migrasi di `supabase/migrations`, fungsi Supaba
 | `SIGAP_DATABASE_URL` | URL Transaction pooler, port 6543, dengan akun database `sigap_app` khusus aplikasi |
 | `SIGAP_AUTH_TOKEN` | Rahasia acak 32 byte dalam format heksadesimal huruf kecil untuk komunikasi antarpeladen |
 
-Untuk memasang konfigurasi yang sama pada proyek baru, jalankan kedua migrasi sesuai urutan. Tetapkan kata sandi acak untuk peran `sigap_app` melalui saluran administratif privat. Masukkan URL pooler berisi kredensial tersebut dan token layanan sebagai **Secret** di Vercel. Saat menerapkan `supabase/functions/sigap-auth/index.ts`, ganti placeholder `SIGAP_AUTH_SHA256` di salinan untuk deployment dengan SHA-256 heksadesimal dari teks token. Fungsi memeriksa token layanan sendiri sehingga pengaturan JWT bawaan untuk fungsi ini saja dinonaktifkan. Jangan memasukkan token ke dalam kode atau Git. Jika memperbarui fungsi, gunakan kembali sidik jari dari fungsi aktif atau rotasi token bersama Vercel.
+Untuk memasang konfigurasi yang sama pada proyek baru, jalankan seluruh migrasi sesuai urutan. Tetapkan kata sandi acak untuk peran `sigap_app` melalui saluran administratif privat. Masukkan URL pooler berisi kredensial tersebut dan token layanan sebagai **Secret** di Vercel. Saat menerapkan `supabase/functions/sigap-auth/index.ts`, ganti placeholder `SIGAP_AUTH_SHA256` di salinan untuk deployment dengan SHA-256 heksadesimal dari teks token. Fungsi memeriksa token layanan sendiri sehingga pengaturan JWT bawaan untuk fungsi ini saja dinonaktifkan. Jangan memasukkan token ke dalam kode atau Git. Jika memperbarui fungsi, gunakan kembali sidik jari dari fungsi aktif atau rotasi token bersama Vercel.
 
 Untuk membuat akun pengelola awal, tambahkan `SIGAP_ADMIN_PASSWORD` sebagai Secret di Production, minimal 10 karakter. Deploy ulang, buka `/api/state`, lalu masuk sebagai `admin`. Setelah berhasil, hapus variabel sementara itu dan deploy ulang. Tanpa variabel ini siswa tetap bisa mendaftar.
 
@@ -52,7 +54,7 @@ Pilih proyek Vercel yang mengelola domain SIGAP, lalu hubungkan [Supabase di Ver
 
 ### Data dan autentikasi
 
-Saat API pertama kali dibuka dengan kredensial yang benar, server membuat tabel dalam skema privat `sigap`. Migrasi ada di `supabase/migrations/20261227072508_sigap.sql`. Jika koneksi dibatasi, pengelola database dapat menjalankan migrasi itu dengan pemilik tabel yang sama. Tabel memiliki RLS aktif dan tidak dibuka ke Data API. Tidak ada kredensial database atau kunci Supabase dalam file statis.
+Saat API pertama kali dibuka dengan kredensial yang benar, server membuat tabel dalam skema privat `sigap`. Jika koneksi dibatasi, pengelola database dapat menjalankan migrasi skema dasar dan migrasi `seminar_audience` di direktori `supabase/migrations` dengan pemilik tabel yang sama. Tabel memiliki RLS aktif dan tidak dibuka ke Data API. Tidak ada kredensial database atau kunci Supabase dalam file statis.
 
 - Supabase Auth memverifikasi kata sandi. Agar pengguna tetap masuk dengan nama pengguna, setiap akun memperoleh pengenal internal acak di domain cadangan `accounts.example.com`. Alamat ini hanya dipakai untuk autentikasi. Pemulihan lewat email pribadi tidak tersedia. Peran berasal dari tabel privat. Sesi aplikasi menggunakan cookie HttpOnly yang berlaku delapan jam.
 - PostgreSQL menyimpan keanggotaan, sesi, riwayat chat, laporan, materi, lampiran, jadwal, dan ringkasan yang dibagikan. PDF serta bukti disimpan sebagai data biner privat dalam database dengan batas 5 MiB. Berkas besar diunggah dalam dua permintaan menggunakan tiket satu kali yang berlaku sepuluh menit. Aplikasi membersihkan bagian kedaluwarsa pada permintaan tulis berikutnya.
@@ -101,6 +103,8 @@ Gunakan **Node.js 24.x** dari folder proyek dan jalankan `npm ci`. Untuk pengemb
 | Batas per obrolan | 100 pesan terbaru | 100 pesan terbaru |
 | Tampilan Sigi | Otomatis dan Klasik | Tambahan pilihan Daun, Senja, dan Laut |
 | Berani Lapor, bantuan segera, tindak lanjut, materi, konsultasi, dan Mental Mapping | Tersedia sesuai peran | Tersedia sesuai peran |
+| Seminar siswa | Gratis bagi siswa di sekolah terhubung | Termasuk |
+| Seminar orang tua | Tidak tersedia | Tersedia untuk akun keluarga di sekolah terhubung |
 | Biaya | Tanpa biaya | Berdasarkan penawaran sekolah |
 
 Guru BK pada paket Gratis dapat mengajukan peningkatan dari menu **Paket**. Tidak ada pembayaran otomatis, pengiriman email, atau notifikasi eksternal. Pengelola mengatur status paket di dasbor admin.
@@ -109,12 +113,12 @@ Guru BK pada paket Gratis dapat mengajukan peningkatan dari menu **Paket**. Tida
 
 - **SIGI Chat** terbuka untuk tamu dari halaman depan. Tamu hanya menyimpan pesan di tab. Akun siswa dan keluarga menyimpan obrolan di server. Pengenalan maksud memakai aturan keselamatan, pencocokan kata, dan klasifikasi lokal dari kedekatan kalimat. Respons terpandu dapat keliru. Sigi tidak memakai model generatif atau meneruskan percakapan ke layanan AI luar.
 - **Berani Lapor** memerlukan akun siswa yang terhubung ke sekolah dengan Guru BK aktif. Jika siswa memilih jalur saksi, peran terisi otomatis dan bisa diubah. Pesan chat tidak disalin. Guru BK dapat mengubah status, mengirim catatan, dan menjadwalkan konseling. Siswa melihat pembaruan lewat **Status Laporan** dan **Pendampingan**.
-- **Ruang Belajar** memuat tiga e-modul dari [folder Google Drive](https://drive.google.com/drive/folders/1LLAVTalEa-9WA2ckpzxyLNfMbw4Thh3f?usp=sharing). Akses bergantung pada izin Drive. Guru BK dapat mengunggah PDF hingga 5 MB, menambahkan tautan video YouTube, dan menerbitkan seminar untuk sekolahnya.
+- **Ruang Belajar** memuat tiga e-modul dari [folder Google Drive](https://drive.google.com/drive/folders/1LLAVTalEa-9WA2ckpzxyLNfMbw4Thh3f?usp=sharing). Akses bergantung pada izin Drive. Guru BK dapat mengunggah PDF hingga 5 MB, menambahkan tautan video YouTube, dan menerbitkan seminar melalui **Ruang Belajar → Tambah seminar**. Pilih peserta, isi tanggal dan informasi kegiatan, lalu simpan. Setiap peserta hanya bisa mengikuti seminar untuk perannya di sekolahnya.
 - **Keluarga** bisa membuka panduan dan mengajukan konsultasi. Guru BK mengonfirmasi lewat **Pendampingan**. Portal ini tidak memuat laporan atau chat anak.
 
 ## Mental Mapping
 
-Guru BK memilih satu atau beberapa kelompok, tanggal mulai dan tanggal akhir berdasarkan WIB. Satu sekolah memiliki satu jadwal berjalan. Mengganti jadwal menghasilkan token baru dan menutup akses ke sesi lama. Pengingat H-3 muncul di dasbor dan notifikasi saat siswa membuka SIGAP tiga hari sebelum tes.
+Guru BK memilih satu atau beberapa kelompok, tanggal mulai dan tanggal akhir berdasarkan WIB. Satu sekolah memiliki satu jadwal berjalan. Mengganti jadwal menutup akses ke sesi sekolah sebelumnya. Pengingat H-3 muncul di dasbor dan notifikasi saat siswa membuka SIGAP tiga hari sebelum tes.
 
 | Kelompok | Butir | Bentuk jawaban |
 | --- | ---: | --- |
@@ -123,11 +127,11 @@ Guru BK memilih satu atau beberapa kelompok, tanggal mulai dan tanggal akhir ber
 | Keterampilan sosial dan dukungan | 14 | Empat pilihan frekuensi yang sama, sementara |
 | Perasaan dan kebiasaan sehari-hari | 25 | Empat pilihan frekuensi yang sama, sementara |
 
-Siswa menggunakan **token tes** dari guru selama jadwal aktif. Sistem menyimpan pembukaan dan penyelesaian tes. Jawaban terperinci berada dalam memori tab dan dihapus setelah penyelesaian. Pertanyaan boleh dilewati. Satu jawaban yang mengindikasikan pengalaman, kesaksian, atau perilaku terhadap teman dapat memunculkan saran dukungan. Jawaban tentang membantu teman, ketidakpastian, atau isian bebas tidak dipakai untuk menyimpulkan peran. Tidak ada ambang skor klinis atau diagnosis. Siswa bisa meninjau dan memilih mengirim ringkasan dengan nama akun kepada BK.
+Selama jadwal aktif, siswa yang terhubung ke sekolahnya langsung memulai tes sekolah tanpa token. Sistem mencatat pembukaan dan penyelesaian tes sekolah. Di luar jadwal atau setelah tes sekolah selesai, siswa dapat memulai tes mandiri dengan 86 pertanyaan. Tes mandiri tidak tercatat di sekolah. Jawaban terperinci berada dalam memori tab dan dihapus setelah penyelesaian. Pertanyaan boleh dilewati. Satu jawaban yang mengindikasikan pengalaman, kesaksian, atau perilaku terhadap teman dapat memunculkan saran dukungan. Jawaban tentang membantu teman, ketidakpastian, atau isian bebas tidak dipakai untuk menyimpulkan peran. Tidak ada ambang skor klinis atau diagnosis. Pada tes sekolah, siswa bisa meninjau dan memilih mengirim ringkasan dengan nama akun kepada BK.
 
 ## Pengujian
 
-Jalankan `npm test`. Tes memakai server HTTP lokal, SQLite dan PostgreSQL melalui PGlite, klien Supabase dengan respons Auth tiruan, dan DOM tiruan. Tes tidak mengakses proyek Supabase produksi. Cakupannya meliputi izin peran dan sekolah, penyimpanan setelah server dimulai ulang, token, chat, laporan, berkas, seminar, dan konsultasi. Untuk pengujian antarmuka, periksa navigasi, formulir, serta keterbacaan di layar ponsel dan desktop dengan data uji.
+Jalankan `npm test`. Tes memakai server HTTP lokal, SQLite dan PostgreSQL melalui PGlite, klien Supabase dengan respons Auth tiruan, dan DOM tiruan. Tes tidak mengakses proyek Supabase produksi. Cakupannya meliputi izin peran dan sekolah, penyimpanan setelah server dimulai ulang, tes sekolah tanpa token, chat, laporan, berkas, akses seminar berdasarkan paket, dan konsultasi. Untuk pengujian antarmuka, periksa navigasi, formulir, serta keterbacaan di layar ponsel dan desktop dengan data uji.
 
 ## Sebelum penggunaan dengan data siswa
 

@@ -36,19 +36,26 @@
   max-width: none;
 }
 @media screen and (prefers-reduced-motion: no-preference) {
-  .portraits .awaiting { opacity: 0; }
-  .portraits .arrived {
-    animation: founder-arrive 620ms cubic-bezier(.22, 1, .36, 1) backwards;
+  :is(.portraits figure, .program, .track).awaiting:not(:focus-within) { opacity: 0; }
+  :is(.portraits figure, .program, .track).arrived {
+    animation: card-arrive 620ms cubic-bezier(.22, 1, .36, 1) backwards;
   }
-  .portraits .arrived:nth-child(2) { animation-delay: 150ms; }
-  .portraits .arrived:nth-child(3) { animation-delay: 300ms; }
-  .portraits .arrived:nth-child(4) { animation-delay: 450ms; }
+  :is(.portraits figure, .program, .track).arrived:nth-child(2) { animation-delay: 150ms; }
+  :is(.portraits figure, .program, .track).arrived:nth-child(3) { animation-delay: 300ms; }
+  :is(.portraits figure, .program, .track).arrived:nth-child(4) { animation-delay: 450ms; }
 }
-@keyframes founder-arrive {
-  from { opacity: 0; transform: translateY(22px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes card-arrive {
+  from { opacity: 0; translate: 0 22px; }
+  to { opacity: 1; translate: 0 0; }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .program, .tracks .track {
+    transition: transform 300ms cubic-bezier(.22, 1, .36, 1), box-shadow 300ms ease;
+  }
+  .program:hover, .tracks .track:hover {
+    transform: translateY(-7px);
+    box-shadow: 0 16px 32px #5640ae29;
+  }
   .portrait img {
     transform-origin: 50% 25%;
     transition: transform 450ms cubic-bezier(.22, 1, .36, 1);

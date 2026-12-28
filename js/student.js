@@ -9,7 +9,7 @@ function studentHome(){
     <div class="thirds tracks">${programs.map(([name,desc,dest,,sym],i)=>`<a class="track tone-${i}" href="#${dest}"><span class="tile">${icon(sym,26)}</span><div><h3>${name}</h3><p>${desc}</p></div>${icon('ChevronRight',18)}</a>`).join('')}</div></section>
     <div class="thirds activities">
       <article class="panel stack"><span class="pill">${icon('BookOpen',18)} Modul edukasi</span><h2>Belajar bersama lawan perundungan</h2><p>Kenali bentuk dan dampaknya lewat cerita sehari-hari.</p>${link('belajar','Mulai Belajar')}</article>
-      <article class="panel stack"><span class="pill">${icon('ClipboardCheck',18)} Mental Mapping</span><h2>Yuk, cek kondisi lingkunganmu!</h2><p>Lihat jadwal dan masukkan token dari Guru BK.</p>${link('kuesioner','Buka Mental Mapping')}</article>
+      <article class="panel stack"><span class="pill">${icon('ClipboardCheck',18)} Mental Mapping</span><h2>Yuk, cek kondisi lingkunganmu!</h2><p>Langsung mulai tes mandiri atau ikuti jadwal sekolah.</p>${link('kuesioner','Buka Mental Mapping')}</article>
       <article class="panel stack"><span class="pill">${icon('Megaphone',18)} Status laporan</span><h2>Laporanmu</h2>
       ${report?`<a class="identity" href="#riwayat">${icon('ShieldCheck')}<div><b>#${report.id}</b><small>${report.status}</small></div>${icon('ChevronRight',16)}</a>`:'<p>Belum ada laporan.</p>'}${link('lapor','Berani Lapor','Megaphone')}</article>
     </div></div>`
@@ -18,14 +18,20 @@ function moduleCard(m,i,compact=false){
   if(m.hidden)return ''
   if(m.type==='Video'&&m.channel)return videoCard(m)
   return `<article class="panel stack module"><div class="spread"><span class="tile">${icon(m.symbol,27)}</span><small>${m.type} · ${esc(m.meta)}</small></div>
-    <h3>${esc(m.title)}</h3><p>${esc(m.body[0])}</p>
+    <h3>${esc(m.title)}</h3>${m.type==='Seminar'&&state.events.has(m.id)?`<span class="pill">${icon('Check',16)} Terdaftar</span>`:''}<p>${esc(m.body[0])}</p>
     ${btn('read',!compact&&state.seen.has(m.id)?'Baca lagi':m.type==='Video'?'Lihat video':m.type==='Seminar'?'Detail seminar':'Baca materi','','inline',i)}</article>`
+}
+function seminarAccess(){
+  return `<div class="panel stack"><span class="pill">${icon('Crown')} Premium</span>
+    <h2>Seminar orang tua</h2><p>Ikuti sesi bersama Guru BK untuk mendampingi anak. Fitur ini tersedia saat sekolah berlangganan Premium.</p>
+    ${link('paket','Lihat paket sekolah','Crown','button soft')}${!state.user.school?link('profil','Hubungkan sekolah','School','inline'):''}</div>`
 }
 function learning(){
   return `<div class="stack"><div class="lesson-intro">${heading('Ruang Belajar','Temukan e-modul, video, dan kegiatan sekolah.')}${sigi('baca')}</div>
     ${state.role==='bk'?`<div class="row">${btn('newMaterial','Unggah e-modul atau video','FilePlus')}${btn('newSeminar','Tambah seminar','CalendarPlus','button soft')}</div>`:''}
     <div class="row">${['Semua','Modul','Video','Seminar'].map(t=>btn('learnTab',t,'',state.learnTab===t?'chip active':'chip',t)).join('')}</div>
-    <div class="thirds">${modules.map((m,i)=>state.learnTab==='Semua'||m.type===state.learnTab||(state.learnTab==='Video'&&m.url?.startsWith('https://www.youtube.com'))?moduleCard(m,i):'').join('')||empty('Belum ada materi di bagian ini.')}</div>
+    ${state.role==='keluarga'&&!premium()&&state.learnTab==='Seminar'?seminarAccess():`
+    <div class="thirds">${modules.map((m,i)=>state.learnTab==='Semua'||m.type===state.learnTab||(state.learnTab==='Video'&&m.url?.startsWith('https://www.youtube.com'))?moduleCard(m,i):'').join('')||empty('Belum ada materi di bagian ini.')}</div>`}
     ${state.role==='bk'?`<section class="panel stack"><h2>Materi sekolah</h2>${modules.filter(m=>m.school).map(m=>toggleRow(m)).join('')||empty('Belum ada unggahan.')}</section>`:''}
     ${nextSteps([['kuesioner','Mental Mapping','ClipboardCheck'],['sigi','SIGI Chat','MessagesSquare'],['hasil','Atur Mental Mapping','CalendarDays']])}</div>`
 }
@@ -40,6 +46,8 @@ actions.read=i=>{
     ${state.role!=='bk'?link('sigi','Tanya Sigi','MessagesSquare','button soft'):''}</div>`)
 }
 function eventButton(m){
+  if(state.role==='bk'||state.role==='admin')return '<small>Pendaftaran tersedia untuk peserta seminar.</small>'
+  if(m.audience!==state.role || (state.role==='keluarga'&&!premium()))return ''
   if(m.seminar<today())return '<small>Seminar telah berakhir.</small>'
   return btn('event',state.events.has(m.id)?'Batalkan pendaftaran':'Daftar seminar','CalendarDays','button',m.id)
 }
@@ -51,11 +59,15 @@ actions.mark=i=>{
 actions.event=async id=>{
   const cancel=state.events.has(id)
   await save('event',{id,cancel},cancel?'Pendaftaran dibatalkan.':'Pendaftaran tersimpan.')
-  if(!cancel)dialog('Terdaftar di seminar',nextSteps([['sigi','Tanya Sigi','MessagesSquare'],['konsultasi','Konsultasi keluarga','Heart'],['hasil','Mental Mapping','ClipboardCheck']]))
+  if(!cancel)dialog('Terdaftar di seminar',nextSteps([['sigi','Tanya Sigi','MessagesSquare'],['konsultasi','Konsultasi keluarga','Heart'],['kuesioner','Mental Mapping','ClipboardCheck']]))
 }
 function materialDialog(seminar=false){
   dialog(seminar?'Seminar sekolah':'Tambah materi',`<form class="stack" data-form="material">
     <label>Judul<input name="title" maxlength="120" required></label>
+    ${seminar?`<label>Peserta seminar<select name="audience" required>
+      <option value="siswa">Siswa · Gratis</option>
+      <option value="keluarga" ${premium()?'':'disabled'}>Orang tua · Premium</option></select></label>
+      ${premium()?'':'<small>Seminar untuk orang tua tersedia pada paket Premium.</small>'}`:''}
     ${seminar?'<label>Tanggal seminar<input name="seminar" type="date" min="'+today()+'" required></label>':''}
     <label>${seminar?'Waktu, lokasi, dan informasi kegiatan':'Deskripsi atau isi modul'}<textarea rows="3" maxlength="1800" name="body" ${seminar?'required':''}></textarea></label>
     ${state.role==='bk'?`${preview?'<small>Gunakan teks atau tautan YouTube untuk mencoba. Unggahan PDF tersedia di akun Guru BK.</small>':'<label>E-modul PDF (maks. 5 MB)<input type="file" accept=".pdf,application/pdf" name="pdf"></label>'}

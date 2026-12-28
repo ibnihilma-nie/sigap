@@ -36,6 +36,9 @@ function date(d) {
 function access(ok) {
   check(ok, 'Kamu tidak memiliki akses untuk tindakan ini.', 403)
 }
+function canAttend(user, audience) {
+  return user.role === audience && (audience === 'siswa' || (audience === 'keluarga' && user.plan === 'premium'))
+}
 function validatePassword(password) {
   check(
     typeof password === 'string' &&
@@ -77,6 +80,10 @@ async function openStore(filename, adminPassword) {
     CREATE TABLE IF NOT EXISTS enrollments (material TEXT, owner INTEGER REFERENCES users, PRIMARY KEY(material,owner));
     CREATE TABLE IF NOT EXISTS upload_parts (id TEXT PRIMARY KEY,owner INTEGER REFERENCES users,kind TEXT,expires INTEGER,part BLOB,UNIQUE(owner,kind));
   `)
+  if (!all("PRAGMA table_info(materials)").some((c) => c.name === 'audience')) {
+    db.exec(`ALTER TABLE materials ADD COLUMN audience TEXT CHECK (audience IN ('siswa','keluarga'));
+      UPDATE materials SET audience='keluarga' WHERE seminar IS NOT NULL;`)
+  }
   const store = makeStore({ get, all, run })
   await store.bootstrap(adminPassword)
   let pending = Promise.resolve()
@@ -231,8 +238,7 @@ function makeStore({ get, run, all }, identity, cleanup = []) {
           titles: chosen.map((g) => g.title),
           count: chosen.reduce((n, g) => n + g.questions.length, 0)
         }
-        if (role === 'bk') data.schedule.token = s.token
-        else
+        if (role === 'siswa')
           data.schedule.done = !!(
             await get('SELECT completed FROM reflections WHERE schedule=? AND owner=?', s.id, id)
           )?.completed
@@ -259,21 +265,26 @@ function makeStore({ get, run, all }, identity, cleanup = []) {
         id
       )
     }
-    data.materials = await all(
-      `SELECT id,school,title,body,url,pdf IS NOT NULL AS "hasPdf",seminar,hidden FROM materials
+    const materials = await all(
+      `SELECT id,school,title,body,url,pdf IS NOT NULL AS "hasPdf",seminar,audience,hidden FROM materials
       WHERE (?='admin' OR ((school IS NULL OR school=?) AND (hidden=0 OR (?='bk' AND school=?)))) ORDER BY rowid DESC`,
       role,
       school,
       role,
       school
     )
-    data.events = (await all('SELECT material FROM enrollments WHERE owner=?', id)).map((e) => e.material)
+    data.materials = materials.filter(m =>
+      !m.seminar || role === 'admin' || role === 'bk' || canAttend(u, m.audience)
+    )
+    const available = new Set(data.materials.filter(m => m.seminar && !m.hidden).map(m => m.id))
+    data.events = (await all('SELECT material FROM enrollments WHERE owner=?', id)).map((e) => e.material).filter(key => available.has(key))
     return data
   }
   return { get, all, run, session, findSchool, auth, snapshot, bootstrap, postgres: !!identity }
 }
 module.exports = {
   makeStore,
+  canAttend,
   openStore,
   groups,
   code,

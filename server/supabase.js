@@ -74,8 +74,8 @@ function identityProvider(endpoint, secret, request = fetch) {
   }
 }
 
-const migration = () =>
-  fs.readFileSync(path.join(__dirname, '../supabase/migrations/20261227072508_sigap.sql'), 'utf8')
+const migration = (name) =>
+  fs.readFileSync(path.join(__dirname, '../supabase/migrations', name), 'utf8')
 function adapter(client) {
   const query = async (sql, params) => {
     let n = 0
@@ -121,7 +121,11 @@ async function openPostgres(pool, identity, adminPassword) {
   await transaction(async (store, client) => {
     await client.query('SELECT pg_advisory_xact_lock(72815421)')
     const initialized = await store.get("SELECT to_regclass('sigap.settings') AS ready")
-    if (!initialized.ready) await client.query(migration())
+    if (!initialized.ready) await client.query(migration('20261227072508_sigap.sql'))
+    const upgraded = await store.get(
+      "SELECT 1 FROM information_schema.columns WHERE table_schema='sigap' AND table_name='materials' AND column_name='audience'"
+    )
+    if (!upgraded) await client.query(migration('20261228044543_seminar_audience.sql'))
     const version = await store.get("SELECT value FROM sigap.settings WHERE key='schema_version'")
     check(version?.value === '1', 'Skema basis data SIGAP belum sesuai.', 503)
     await store.bootstrap(adminPassword)

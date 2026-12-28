@@ -16,6 +16,7 @@
   color: #4836c2;
   box-shadow: var(--elev);
 }
+.guest-mapping { padding-bottom: 64px; }
 .pricing {
   padding-block: 65px;
 }
