@@ -1,7 +1,7 @@
 'use strict'
 const { randomBytes, scrypt, createHash, timingSafeEqual } = require('node:crypto')
 const derive = require('node:util').promisify(scrypt)
-const groups = require('./mapping')
+const { groups, scheduledGroups } = require('./mapping')
 const code = (size = 8) => randomBytes(size).toString('hex').toUpperCase()
 const digest = (s) => createHash('sha256').update(s).digest('hex')
 const day = (offset = 0) => new Date(Date.now() + 7 * 3600000 + offset * 86400000).toISOString().slice(0, 10)
@@ -229,7 +229,7 @@ function makeStore({ get, run, all }, identity, cleanup = []) {
     if (school && ['bk', 'siswa'].includes(role)) {
       const s = await get('SELECT * FROM schedules WHERE school=?', school)
       if (s) {
-        const chosen = groups.filter((g) => JSON.parse(s.groupsJson).includes(g.id))
+        const chosen = scheduledGroups(s.groupsJson)
         data.schedule = {
           id: s.id,
           start: s.start,
@@ -286,7 +286,6 @@ module.exports = {
   makeStore,
   canAttend,
   openStore,
-  groups,
   code,
   digest,
   day,

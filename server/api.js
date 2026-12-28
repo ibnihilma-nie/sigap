@@ -1,5 +1,6 @@
 'use strict'
-const { groups, code, day, dateLabel, date, str, oneOf, check, access, canAttend } = require('./store')
+const { code, day, dateLabel, date, str, oneOf, check, access, canAttend } = require('./store')
+const { groups, scheduledGroups } = require('./mapping')
 
 function youtube(input) {
   let url
@@ -153,6 +154,7 @@ async function api(store, op, b, u) {
         .filter((g) => Array.isArray(b.groups) && b.groups.includes(g.id))
         .map((g) => g.id)
       check(selected.length, 'Pilih setidaknya satu kelompok.')
+      check(selected.length === b.groups.length, 'Daftar pertanyaan berubah. Muat ulang sebelum menjadwalkan tes.', 409)
       const existing = await get('SELECT id FROM schedules WHERE school=?', school)
       check(
         !existing || existing.id === b.replace,
@@ -186,7 +188,7 @@ async function api(store, op, b, u) {
           id,
           school
         )
-        return { id: s.id, groups: groups.filter((g) => JSON.parse(s.groupsJson).includes(g.id)) }
+        return { id: s.id, groups: scheduledGroups(s.groupsJson) }
       }
       access(r && s.id === b.id)
       if (op === 'finish')

@@ -1,6 +1,6 @@
 'use strict'
-// One instrument for the in-memory preview and the school API. No answers or tokens.
-function mentalMappingGroups() {
+// Preserve the original order and IDs for school sessions scheduled before the revision.
+function originalMappingGroups() {
   const frequency = [
     'Tidak pernah',
     'Satu atau dua kali',
@@ -229,4 +229,45 @@ Saya sering menawarkan bantuan kepada orang lain, seperti orang tua, guru, atau 
   return groups
 }
 
-if (typeof module !== 'undefined') module.exports = mentalMappingGroups
+// Reuse the original wording, scales and support categories in all three entry points.
+// New section IDs keep old school schedules independent of this selection.
+function mentalMappingGroups() {
+  const bank = new Map(originalMappingGroups().flatMap(g => g.questions.map(q => [q.id, q])))
+  const pick = (group, ...numbers) => numbers.map(n => bank.get(group + '-' + n))
+  return [
+    {
+      id: 'v2-self',
+      title: 'Pengalamanmu di sekolah',
+      questions: pick('long', 2, 3, 4, 5, 6, 7, 8, 9, 10, 11)
+    },
+    {
+      id: 'v2-witness',
+      title: 'Saat menjadi saksi',
+      questions: [
+        ...pick('long', 12, 16, 17, 18, 19, 20, 21),
+        ...pick('short', 15),
+        ...pick('skills', 5, 6)
+      ]
+    },
+    {
+      id: 'v2-actions',
+      title: 'Sikapmu terhadap teman',
+      questions: pick('long', 23, 24, 25, 26, 27, 28, 29, 30, 31, 32)
+    },
+    {
+      id: 'v2-support',
+      title: 'Keterampilan dan dukungan',
+      questions: pick('skills', 1, 3, 7, 8, 9, 10, 11, 12, 13, 14)
+    },
+    {
+      id: 'v2-wellbeing',
+      title: 'Perasaan dan kebiasaan',
+      questions: pick('wellbeing', 1, 2, 3, 4, 6, 12, 13, 16, 17, 23)
+    }
+  ]
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = mentalMappingGroups
+  module.exports.original = originalMappingGroups
+}
