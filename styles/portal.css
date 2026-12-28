@@ -48,7 +48,7 @@
 .track.tone-1 .tile{background:#e1d7ff;color:#7151d5}
 .track.tone-2 .tile{color:#415adb}
 .track>svg,.stats .panel>svg,.activities .identity>svg:last-child{color:var(--blue)}
-.track:hover,.stats .panel:hover,.activities .identity:hover{box-shadow:0 6px 16px #5141d21c;transform:translateY(-2px)}
+.stats .panel:hover,.activities .identity:hover{box-shadow:0 6px 16px #5141d21c;transform:translateY(-2px)}
 .activities article{background:linear-gradient(130deg,#fcfaff,#efebff);grid-template-rows:auto auto 1fr auto;justify-items:start}
 .activities article:nth-child(2){background:linear-gradient(140deg,white,#e6efff)}
 .activities .pill{background:white}

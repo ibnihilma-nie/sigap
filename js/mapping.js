@@ -16,10 +16,10 @@ function scheduleForm() {
     ${
       s
         ? `<p>${dateText(s.start)} – ${dateText(s.end)} WIB · ${s.count} butir</p>
-      <p>${s.titles.map(esc).join(' · ')}</p><div class="notice">${icon('KeyRound')}<div>Token siswa <b class="token">${esc(s.token)}</b></div></div>`
+      <p>${s.titles.map(esc).join(' · ')}</p>`
         : '<p>Belum ada tes untuk sekolah ini.</p>'
     }
-    <small>Bagikan token hanya kepada siswa di sekolahmu. Pengingat tampil di dasbor siswa tiga hari sebelum tes.</small>
+    <small>Siswa yang terhubung ke sekolah bisa langsung mengikuti tes saat jadwal aktif. Pengingat muncul tiga hari sebelumnya.</small>
   </section>`
 }
 actions.schedule = () =>
@@ -30,8 +30,8 @@ actions.schedule = () =>
   <label>Berakhir (WIB)<input type="date" name="end" min="${today()}" required></label></div>
   <b>Kelompok pertanyaan</b>
   ${state.groups.map((g) => `<label class="choice"><input type="checkbox" name="groups" value="${g.id}" checked>${esc(g.title)} · ${g.count}</label>`).join('')}
-  ${state.schedule ? '<label class="choice"><input type="checkbox" required>Saya memahami jadwal dan token lama akan diganti. Sesi yang sedang dikerjakan tidak bisa dikirim lagi.</label>' : ''}
-  <button class="button">Simpan dan buat token</button></form>`
+  ${state.schedule ? '<label class="choice"><input type="checkbox" required>Saya memahami jadwal lama akan diganti. Sesi yang sedang dikerjakan tidak bisa dikirim lagi.</label>' : ''}
+  <button class="button">Simpan jadwal</button></form>`
   )
 forms.schedule = (data) =>
   save(
@@ -42,10 +42,10 @@ forms.schedule = (data) =>
       groups: data.getAll('groups'),
       replace: state.schedule?.id
     },
-    'Jadwal dan token tersimpan.'
+    'Jadwal tersimpan.'
   )
 function quizRanges(q) {
-  if (!preview || q.groups.length < 2) return ''
+  if (q.groups.length < 2) return ''
   let end = 0
   const ranges = q.groups.map((group, page) => {
     const start = end + 1
@@ -56,32 +56,31 @@ function quizRanges(q) {
   })
   return `<nav class="quiz-ranges" aria-label="Pilih bagian Mental Mapping">${ranges.join('')}</nav>`
 }
+function activeSchedule(s) {
+  return s && !s.done && s.start <= today() && s.end >= today()
+}
 function questionnaire() {
-  const q = state.quiz,
-    s = state.schedule
+  const q = state.quiz, s = state.schedule
   const head = heading('Mental Mapping', 'Kenali pengalamanmu di sekolah dan dukungan di sekitarmu.')
   if (!q) {
-    const active = s && s.start <= today() && s.end >= today() && !s.done
-    return `<div class="narrow stack">${head}${
-      !state.user.school
-        ? joinForm()
-        : `<section class="panel stack">
-      ${reminder()}<span class="tile">${icon('KeyRound', 28)}</span>
-      <h2>${!s ? 'Belum ada jadwal tes' : s.done ? 'Tes sudah selesai' : s.end < today() ? 'Waktu tes sudah berakhir' : preview ? 'Token coba sudah terisi' : 'Token dari Guru BK'}</h2>
-      ${s ? preview ? `<p><b>${s.count} pertanyaan</b> dalam ${s.titles.length} bagian</p>` : `<p>${s.titles.map(esc).join(' · ')} · ${s.count} butir</p>` : '<p>Hubungi Guru BK untuk mengetahui jadwal dan token tesmu.</p>'}
-      ${
-        s && !s.done && s.end >= today()
-          ? `<form data-form="unlock" class="stack">
-      <label>Kode aktivasi<input name="token" ${preview ? 'value="'+esc(s.token)+'" readonly' : ''} placeholder="Masukkan 8 karakter" maxlength="8" minlength="8" required autocomplete="off" ${active ? '' : 'disabled'}></label>
-      <p>${preview ? 'Gunakan jawaban rekaan. Kamu bisa melewati pertanyaan dan berpindah bagian. Jawaban hanya ada di tab ini.' : 'Kamu boleh melewati pertanyaan atau berhenti kapan saja. Hanya penyelesaian tes yang dicatat. Berbagi ringkasan dengan Guru BK bersifat sukarela.'}</p>
-      <button class="button" ${active ? '' : 'disabled'}>${active ? 'Mulai Mental Mapping' : 'Menunggu tanggal tes'}</button></form>`
-          : ''
-      }
-    </section>`
-    }${nextSteps([
-      ['sigi', 'SIGI Chat', 'MessagesSquare'],
-      ['belajar', 'Ruang Belajar', 'BookOpen']
-    ])}</div>`
+    const school = activeSchedule(s)
+    const groups = school ? null : mentalMappingGroups()
+    const count = school ? s.count : groups.reduce((n,g) => n + g.questions.length, 0)
+    const titles = school ? s.titles : groups.map(g => g.title)
+    return `<div class="narrow stack">${head}${reminder()}
+      <section class="panel stack">
+        <span class="pill">${icon('ClipboardCheck')} ${school ? 'Tes sekolah' : 'Tes mandiri · Gratis'}</span>
+        <h2>${count} pertanyaan dalam ${titles.length} bagian</h2>
+        <p>${titles.map(esc).join(' · ')}</p>
+        ${!school && s?.done ? '<small>Tes sekolah sudah selesai. Kamu tetap bisa mengisi tes mandiri.</small>' : ''}
+        <p>${preview ? 'Gunakan jawaban rekaan. ' : ''}Kamu boleh melewati pertanyaan atau berhenti kapan saja.
+          ${school ? 'Penyelesaian tes dicatat. Kamu bisa memilih untuk membagikan ringkasan kepada Guru BK.' : 'Jawaban dan ringkasan hanya ada di tab ini. Tes mandiri tidak tercatat sebagai tes sekolah.'}</p>
+        <form data-form="startMapping"><button class="button wide">Mulai Mental Mapping ${icon('ArrowRight')}</button></form>
+      </section>
+      ${nextSteps([
+        ['sigi', 'SIGI Chat', 'MessagesSquare'],
+        state.user ? ['belajar', 'Ruang Belajar', 'BookOpen'] : ['edukasi', 'Edukasi', 'BookOpen']
+      ])}</div>`
   }
   if (q.result) return mappingResult(q)
   const g = q.groups[q.page]
@@ -127,8 +126,10 @@ document.addEventListener('input', (e) => {
   else a.text = e.target.value.trim()
   updateProgress()
 })
-forms.unlock = async (data) => {
-  const { id, groups } = await api('unlock', { token: data.get('token') })
+forms.startMapping = async () => {
+  const { id, groups } = activeSchedule(state.schedule)
+    ? await api('start-mapping', { id: state.schedule.id })
+    : { id: null, groups: mentalMappingGroups() }
   state.quiz = { id, groups, page: 0, answers: {}, total: groups.reduce((n, g) => n + g.questions.length, 0) }
   render()
 }
@@ -147,7 +148,7 @@ actions.skipItem = (id, button) => {
 actions.quizJump = (value) => {
   const q = state.quiz
   const page = Number(value)
-  if (!preview || !q || q.result || !q.groups[page] || page === q.page) return
+  if (!q || q.result || !q.groups[page] || page === q.page) return
   const invalid = qs('.question input:invalid')
   if (invalid?.reportValidity) return invalid.reportValidity()
   q.page = page
@@ -165,7 +166,7 @@ actions.quizExit = () =>
   )
 actions.quizEnd = () => {
   state.quiz = null
-  go('siswa')
+  go(state.user ? 'siswa' : 'beranda')
 }
 function summarize(q) {
   const subjects = new Set()
@@ -207,10 +208,12 @@ actions.quizNext = async () => {
   }
   const result = summarize(q)
   if (!result.count) return notify('Semua jawaban kosong. Kamu bisa kembali atau keluar tanpa mengirim.')
-  await api('finish', { id: q.id })
+  if (q.id) {
+    await api('finish', { id: q.id })
+    state.schedule.done = true
+  }
   q.result = result
   q.answers = {}
-  if (state.schedule) state.schedule.done = true
   render()
 }
 function mappingResult(q) {
@@ -220,9 +223,10 @@ function mappingResult(q) {
     ${subjects.includes('self') ? notice('Jika ada yang menyakitimu, cari orang dewasa yang kamu percaya. Kamu bisa memakai Berani Lapor.', 'HandHeart') : ''}
     ${subjects.includes('witness') ? notice('Untuk membantu teman, jaga ceritanya dan laporkan kejadian yang kamu lihat.', 'Eye') : ''}
     ${subjects.includes('reflect') ? notice('Hentikan tindakan yang membuat teman tidak nyaman. Bicarakan langkah perbaikan dengan Guru BK.', 'BookHeart') : ''}
-    <h2>Pesan untuk Guru BK</h2><p>Hanya nama akun dan pesan berikut yang dibagikan jika kamu memilih untuk mengirim.</p>
+    ${q.id ? `<h2>Pesan untuk Guru BK</h2><p>Hanya nama akun dan pesan berikut yang dibagikan jika kamu memilih untuk mengirim.</p>
     <blockquote>${esc(summary)}</blockquote>
-    ${q.sent ? notice(preview ? 'Pesan bisa dilihat di mode coba Guru BK.' : 'Pesan sudah dibagikan ke Guru BK.', 'Check') : btn('quizShare', 'Bagikan ringkasan ke Guru BK', 'Send')}
+    ${q.sent ? notice(preview ? 'Pesan bisa dilihat di mode coba Guru BK.' : 'Pesan sudah dibagikan ke Guru BK.', 'Check') : btn('quizShare', 'Bagikan ringkasan ke Guru BK', 'Send')}`
+    : `<h2>Ringkasan pribadimu</h2><blockquote>${esc(summary)}</blockquote><small>Ringkasan ini hanya ada di tab ini.</small>`}
     <div class="row">${subjects
       .filter((k) => k !== 'reflect')
       .map((k) =>
@@ -237,12 +241,13 @@ function mappingResult(q) {
       .join('')}</div>
     ${nextSteps([
       ['sigi', 'SIGI Chat', 'MessagesSquare'],
-      ['belajar', 'Buka e-modul', 'BookOpen']
+      [state.user ? 'belajar' : 'edukasi', 'Buka e-modul', 'BookOpen']
     ])}
     ${btn('quizEnd', 'Selesai', '', 'inline')}</section>`
 }
 actions.quizShare = async () => {
   const q = state.quiz
+  if (!q?.id || !q.result) return
   await api('share', { id: q.id, summary: q.result.summary, consent: true })
   q.sent = true
   render()

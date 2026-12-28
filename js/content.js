@@ -2,13 +2,13 @@
 const programs=[
   ['SIGI Chat','Ceritakan yang kamu alami atau saksikan. Sigi membantumu memilih langkah berikutnya.','sigi','Mulai SIGI Chat','MessagesSquare','Pilih situasimu atau tulis pesan singkat. Kamu yang memutuskan apakah ingin melapor.'],
   ['Berani Lapor','Sampaikan kejadian ke Guru BK dan pantau tindak lanjutnya.','lapor','Buat laporan','Megaphone','Kamu bisa menyembunyikan nama akun dari tampilan Guru BK. Periksa isi laporan sebelum mengirim.'],
-  ['Mental Mapping','Kenali perasaan, pertemanan, dan dukungan yang kamu butuhkan.','kuesioner','Buka Mental Mapping','ClipboardCheck','Gunakan token dari Guru BK sesuai jadwal sekolah. Kamu boleh melewati pertanyaan yang membuatmu tidak nyaman.']
+  ['Mental Mapping','Kenali perasaan, pertemanan, dan dukungan yang kamu butuhkan.','kuesioner','Buka Mental Mapping','ClipboardCheck','Mulai tes mandiri kapan saja atau ikuti jadwal sekolah. Kamu boleh melewati pertanyaan yang membuatmu tidak nyaman.']
 ]
 const faq=[
   ['Aku belum siap melapor. Boleh cerita dulu?','Boleh. Pilih “Aku ingin bercerita” di SIGI Chat. Percakapan tidak otomatis dijadikan laporan.'],
   ['Bagaimana aku bisa membantu teman?','Dengarkan tanpa memaksa, jaga ceritanya, dan tawarkan untuk menemani temanmu bicara dengan guru. Jika ada bahaya, cari bantuan segera.'],
   ['Siapa yang dapat melihat laporan?','Kamu dan Guru BK di sekolahmu. Kamu bisa menyembunyikan nama akun di dasbor BK. Hindari detail yang mengungkap identitas di dalam cerita dan lampiran.'],
-  ['Apa yang perlu disiapkan untuk Mental Mapping?','Masuk sebagai siswa, hubungkan akun dengan kode sekolah, lalu gunakan token tes dari Guru BK sesuai jadwal. Jawaban bersifat sukarela.'],
+  ['Apa yang perlu disiapkan untuk Mental Mapping?','Langsung pilih Mulai Mental Mapping untuk tes mandiri. Jika Guru BK menjadwalkan tes, masuk dengan akun siswa yang terhubung ke sekolah. Kamu boleh melewati pertanyaan.'],
   ['Apakah ada biaya untuk melapor?','Tidak. Berani Lapor, bantuan segera, dan tindak lanjut Guru BK tetap tersedia tanpa biaya.']
 ]
 const baseModules=[

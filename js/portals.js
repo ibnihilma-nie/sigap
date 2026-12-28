@@ -53,14 +53,21 @@ function schedule(){
 }
 function familyHome(){
   return `<div class="stack"><section class="welcome"><div><h1>Dengarkan dulu,<br><span>temani langkahnya.</span></h1><p>Mulai percakapan dengan anak tanpa memaksa ia menceritakan semuanya.</p>${link('parenting','Baca panduan','BookHeart')}</div>${campus('peluk')}</section>
-    ${stats([['seminar','Ikuti seminar','Seminar','CalendarDays'],['konsultasi','Konsultasi keluarga','Guru BK','MessagesSquare'],['sigi','Tanya teman virtual','Sigi','MessageCircleMore']])}
+    ${stats([['seminar',premium()?'Lihat jadwal':'Paket Premium','Seminar orang tua','CalendarDays'],['konsultasi','Konsultasi keluarga','Guru BK','MessagesSquare'],['sigi','Tanya teman virtual','Sigi','MessageCircleMore']])}
     ${notice('Dasbor keluarga tidak memuat percakapan, kuesioner, atau isi laporan siswa.','LockKeyhole')}</div>`
 }
 function familyLessons(){
   return `<div class="narrow stack">${heading('Panduan Parenting','Kalimat sederhana untuk membuka percakapan.')}<div class="panel">${accordion(familyGuide)}</div>${link('konsultasi','Ajukan konsultasi','MessagesSquare')}</div>`
 }
 function seminars(){
-  return `<div class="stack">${heading('Seminar orang tua')}<div class="thirds">${modules.map((m,i)=>m.type==='Seminar'?moduleCard(m,i):'').join('')||empty('Belum ada seminar terjadwal.')}</div>${nextSteps([['parenting','Panduan orang tua','BookHeart'],['konsultasi','Konsultasi','MessagesSquare']])}</div>`
+  const student=state.role==='siswa'
+  if(!student&&!premium())return `<div class="narrow stack">${seminarAccess()}${nextSteps([['parenting','Panduan orang tua','BookHeart'],['konsultasi','Konsultasi','MessagesSquare']])}</div>`
+  const title=student?'Seminar siswa':'Seminar orang tua'
+  const subtitle=student?'Gratis untuk siswa di sekolah terhubung.':'Termasuk dalam paket Premium sekolah.'
+  const items=modules.map((m,i)=>m.type==='Seminar'&&m.audience===state.role?moduleCard(m,i):'').join('')
+  return `<div class="stack">${heading(title,subtitle)}
+    ${!state.user.school?joinForm():items?`<div class="thirds">${items}</div>`:empty('Belum ada seminar terjadwal.')}
+    ${nextSteps(student?[['belajar','Ruang Belajar','BookOpen'],['sigi','SIGI Chat','MessagesSquare']]:[['parenting','Panduan orang tua','BookHeart'],['konsultasi','Konsultasi','MessagesSquare']])}</div>`
 }
 function consultList(bk=false){
   return state.appointments.map(a=>`<div class="identity spread"><div>${bk?esc(a.name)+' · ':''}${esc(a.topic)}<small>${dateText(a.date)} · ${esc(a.time)} · ${a.confirmed?'Dikonfirmasi':'Menunggu konfirmasi'}</small></div>

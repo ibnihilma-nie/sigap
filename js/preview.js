@@ -81,8 +81,7 @@ function createPreview(role) {
   let schedule = {
     id: next(),
     start: day(0),
-    end: day(7),
-    token: 'SIGAP123'
+    end: day(7)
   }
   const schoolName = 'SMP Ruang Bersama'
   const schools = [
@@ -177,6 +176,15 @@ function createPreview(role) {
     {
       id: next(),
       school: 1,
+      audience: 'siswa',
+      title: 'Berani bersuara saat teman dirundung',
+      body: 'Latihan bersama Guru BK di aula sekolah pukul 10.00 WIB. Terbuka untuk seluruh siswa.',
+      seminar: day(4)
+    },
+    {
+      id: next(),
+      school: 1,
+      audience: 'keluarga',
       title: 'Mendengarkan cerita anak',
       body: 'Diskusi bersama Guru BK di aula sekolah pukul 09.00 WIB.',
       seminar: day(5)
@@ -189,20 +197,23 @@ function createPreview(role) {
   function request(op, b = {}) {
     const role = demo.role
     const user = accounts.find((a) => a.role === role)
+    const plan = schools.find(s => s.id === user.school)?.plan || user.plan
+    const canAttend = m => role === m.audience && (role === 'siswa' || (role === 'keluarga' && plan === 'premium'))
     const threads = chats[role] || []
     const byId = (list) => list.find((x) => x.id === b.id)
     switch (op) {
       case 'state':
         return {
           today: day(0),
-          user: { ...user },
+          user: { ...user, plan },
           hidden: [...hidden],
           partners: [],
           schools: role === 'admin' ? schools : [],
           accounts: role === 'admin' ? accounts : [],
           chats: threads.map(({ id, updated }) => ({ id, updated })),
-          events: [...events[role]],
-          materials: materials.map((m) => ({ ...m, hidden: hidden.has(m.id) })),
+          events: materials.filter(m => events[role].has(m.id) && canAttend(m) && !hidden.has(m.id)).map(m => m.id),
+          materials: materials.filter(m => !m.seminar || role === 'bk' || role === 'admin' || canAttend(m))
+            .map((m) => ({ ...m, hidden: hidden.has(m.id) })),
           appointments: ['keluarga', 'bk'].includes(role) ? appointments : [],
           reports: ['siswa', 'bk'].includes(role)
             ? reports.map((r) => ({ ...r, own: role === 'siswa' }))
@@ -259,28 +270,32 @@ function createPreview(role) {
         break
       }
       case 'schedule': {
+        if (role !== 'bk') throw Error('Jadwal hanya bisa diatur oleh Guru BK.')
         const selected = groups.filter((g) => b.groups.includes(g.id))
         if (!selected.length || b.end < b.start) throw Error('Pilih kelompok dan periksa tanggal tes.')
         selectedGroups = selected
         schedule = {
           ...schedule,
           id: next(),
-          token: 'COBA' + next().padStart(4, '0'),
           start: b.start,
           end: b.end,
+          shared: false,
           done: false
         }
         break
       }
-      case 'unlock':
-        if (b.token !== schedule.token || day(0) < schedule.start || day(0) > schedule.end || schedule.done)
-          throw Error('Periksa jadwal dan token latihan.')
-        return { id: schedule.id, groups: selectedGroups }
+      case 'start-mapping':
       case 'finish':
-        schedule.done = true
-        break
       case 'share':
-        checks.unshift({ name: user.name, summary: b.summary, date: day(0) })
+        if (role !== 'siswa' || b.id !== schedule.id || day(0) < schedule.start || day(0) > schedule.end)
+          throw Error('Periksa kembali jadwal tes.')
+        if (op === 'share') {
+          if (!schedule.done || schedule.shared || b.consent !== true) throw Error('Periksa kembali izin berbagi.')
+          checks.unshift({ name: user.name, summary: b.summary, date: day(0) })
+          schedule.shared = true
+        } else if (schedule.done) throw Error('Tes sudah selesai.')
+        else if (op === 'start-mapping') return { id: schedule.id, groups: selectedGroups }
+        else schedule.done = true
         break
       case 'consult':
         appointments.unshift({ ...b, id: next(), name: user.name })
@@ -291,10 +306,17 @@ function createPreview(role) {
       case 'cancel':
         if (byId(appointments)) appointments.splice(appointments.indexOf(byId(appointments)), 1)
         break
-      case 'event':
+      case 'event': {
+        const item = byId(materials)
+        if (!item?.seminar || item.seminar < day(0) || hidden.has(item.id) || !canAttend(item))
+          throw Error('Seminar ini tidak tersedia untuk akunmu.')
         events[role][b.cancel ? 'delete' : 'add'](b.id)
         break
+      }
       case 'material': {
+        if (b.seminar && (role !== 'bk' || b.seminar < day(0) ||
+          !(b.audience === 'siswa' || (b.audience === 'keluarga' && plan === 'premium'))))
+          throw Error('Periksa peserta, paket, dan tanggal seminar.')
         let url = ''
         if (b.url) {
           const match = b.url.match(
@@ -309,6 +331,7 @@ function createPreview(role) {
           title: b.title,
           body: b.body,
           seminar: b.seminar,
+          audience: b.seminar ? b.audience : null,
           url,
           school: user.school
         })

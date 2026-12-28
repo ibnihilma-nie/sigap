@@ -45,9 +45,9 @@ async function refresh(initial = false) {
     threads: chats || [],
     skin: data.user?.skin || 'auto'
   })
-  if (state.quiz && state.quiz.id !== state.schedule?.id) {
+  if (state.quiz?.id && state.quiz.id !== state.schedule?.id) {
     state.quiz = null
-    notify('Jadwal berubah. Silakan masukkan token yang baru.')
+    notify('Jadwal tes berubah. Buka kembali Mental Mapping.')
   }
   modules = baseModules.map((m) => ({ ...m, hidden: data.hidden.includes(m.id) }))
   for (const m of materials || []) {
@@ -55,7 +55,7 @@ async function refresh(initial = false) {
     modules.push({
       ...m,
       type,
-      meta: m.seminar ? dateText(m.seminar) : m.school ? 'Materi sekolah' : 'SIGAP',
+      meta: m.seminar ? (m.audience === 'siswa' ? 'Siswa · Gratis' : 'Orang tua · Premium') + ' · ' + dateText(m.seminar) : m.school ? 'Materi sekolah' : 'SIGAP',
       symbol: m.seminar ? 'CalendarDays' : type === 'Video' ? 'CirclePlay' : 'BookOpen',
       body: [m.body || m.title],
       source: 'Tonton di YouTube'
@@ -87,7 +87,7 @@ forms.login = authenticate(false)
 forms.register = authenticate(true)
 function joinForm() {
   return `<form class="panel stack" data-form="join"><h2>Hubungkan sekolahmu</h2>
-  <p>Mintalah kode sekolah kepada Guru BK. Kode ini berbeda dari token Mental Mapping.</p>
+  <p>Mintalah kode sekolah kepada Guru BK untuk menghubungkan akunmu.</p>
   <label>Kode sekolah<input name="code" required maxlength="32" autocomplete="off"></label>
   <button class="button">Hubungkan sekolah</button>${btn('talk', 'Cara menghubungi Guru BK', 'MessageCircle', 'inline')}</form>`
 }

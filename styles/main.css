@@ -82,7 +82,6 @@ img{display:block;max-width:100%}
 .program button{margin-top:auto;background:#dce5ff;color:#354cc9;font-size:1rem;padding:10px 20px;border-radius:36px}
 .program.tone-1 button{background:#e8dcff;color:#6333c4}
 .program button:after{position:absolute;inset:0;content:"";border-radius:30px}
-.program:hover{box-shadow:0 15px 32px #5640ae29;transform:translateY(-3px);transition:.25s}
 .buddy{background:radial-gradient(ellipse,#d7e7ff,#e7e2fe 68%,#e4e2ff);border-radius:48% 52% 54% 46%/61% 45% 55% 39%;position:relative;display:grid;place-items:center}
 .buddy .hello-label{position:absolute;right:2%;top:3%;border-radius:25px 25px 25px 0;box-shadow:var(--elev);padding:12px 24px;color:#5e41ca;background:white;font-weight:700}
 .space h2,.learn-band h2{margin:10px 0 24px}

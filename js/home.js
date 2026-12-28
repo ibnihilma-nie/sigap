@@ -11,13 +11,13 @@ function founders(){
   </section>`
 }
 // Observe each card separately so the second row can wait for the next scroll.
-let founderObserver
-function revealFounders(){
-  founderObserver?.disconnect()
+let cardObserver
+function revealCards(){
+  cardObserver?.disconnect()
   if(!window.IntersectionObserver||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
-  const cards=app.querySelectorAll('#founder figure')
+  const cards=app.querySelectorAll('#founder figure, #program .program, .tracks .track')
   if(!cards.length)return
-  founderObserver=new IntersectionObserver((entries,observer)=>{
+  cardObserver=new IntersectionObserver((entries,observer)=>{
     for(const {target,isIntersecting} of entries){
       if(!isIntersecting)continue
       target.classList.replace('awaiting','arrived')
@@ -26,7 +26,7 @@ function revealFounders(){
   },{rootMargin:'0px 0px -24px'})
   for(const card of cards){
     card.classList.add('awaiting')
-    founderObserver.observe(card)
+    cardObserver.observe(card)
   }
 }
 function education(){
@@ -130,11 +130,12 @@ function plans(){
   const benefits=items=>`<ul>${items.map(t=>`<li>${icon('CircleCheck',19)}${t}</li>`).join('')}</ul>`
   return `<section id="paket" class="wrap space pricing"><div class="eyebrow">Pilihan akses</div><h2>Satu sekolah, satu paket.</h2>
     <div class="halves"><article class="panel stack"><span class="pill">${icon('Heart')} Gratis</span><h3>Mulai tanpa biaya</h3>
-    ${benefits(['Berani Lapor dan pendampingan BK di sekolah terhubung','Mental Mapping dengan token Guru BK','E-modul, video, dan konsultasi keluarga','Satu percakapan aktif dengan Sigi, hingga 100 pesan','Tampilan Sigi otomatis atau klasik'])}
+    ${benefits(['Berani Lapor dan pendampingan BK di sekolah terhubung','Mental Mapping bisa langsung dikerjakan','Seminar siswa gratis','E-modul, video, dan konsultasi keluarga','Satu percakapan aktif dengan Sigi, hingga 100 pesan','Tampilan Sigi otomatis atau klasik'])}
+    ${!state.user||state.role==='siswa'?link('kuesioner','Buka Mental Mapping','ClipboardCheck','inline'):''}
     ${state.user?link(state.role,'Buka dasbor'):link('daftar','Daftar gratis','','button outline')}
     ${btn('apply','Daftar sekolah gratis','School','inline','free')}</article>
     <article class="panel stack premium"><span class="pill">${icon('Crown')} Premium · Berbayar</span><h3>Lanjutkan cerita kapan saja</h3>
-    ${benefits(['Semua manfaat Gratis','Buka dan lanjutkan hingga 20 percakapan terakhir per akun','Hingga 100 pesan terbaru per percakapan','Tiga pilihan tambahan untuk tampilan Sigi','Akses Premium untuk seluruh akun yang terhubung ke sekolah'])}
+    ${benefits(['Semua manfaat Gratis','Seminar orang tua','Buka dan lanjutkan hingga 20 percakapan terakhir per akun','Hingga 100 pesan terbaru per percakapan','Tiga pilihan tambahan untuk tampilan Sigi','Akses Premium untuk seluruh akun yang terhubung ke sekolah'])}
     ${premiumLink()}
     ${state.role==='bk'?premium()?link('bk','Premium sudah aktif','Crown'):btn('upgrade','Ajukan Premium untuk sekolah','Crown'):btn('apply','Ajukan langganan sekolah','Crown','button','premium')}
     <small>Harga sesuai penawaran sekolah. Pengelola mengaktifkan paket setelah verifikasi.</small></article></div>

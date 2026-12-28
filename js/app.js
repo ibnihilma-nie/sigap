@@ -47,6 +47,11 @@ function render(scroll=false){
   if(publicRoutes.includes(route)) {
     state.destination=null
     app.innerHTML=home()
+  } else if(route==='kuesioner'&&!state.user) {
+    state.destination=null
+    document.title='Mental Mapping · SIGAP'
+    app.innerHTML=`<div class="public"><header class="site-header wrap">${logo}${link('beranda','Beranda','Home','inline')}</header>
+      <main id="utama" class="wrap guest-mapping">${questionnaire()}</main></div>`
   } else if(route==='sigi'&&!state.user) {
     app.innerHTML=home(true)+`<div class="guest-shade" data-action="closeGuest"></div><aside class="guest-chat" aria-label="SIGI Chat">${chatView()}</aside>`
   } else if(!state.user){
@@ -64,7 +69,7 @@ function render(scroll=false){
     app.innerHTML=portal(route)
   }
   if(preview)app.insertAdjacentHTML('afterbegin',previewBar())
-  revealFounders()
+  revealCards()
   if(motionPaused)syncMotion()
   current=route
   app.classList.remove('menu-open')
