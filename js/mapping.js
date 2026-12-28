@@ -71,7 +71,7 @@ function questionnaire() {
       <section class="panel stack">
         <span class="pill">${icon('ClipboardCheck')} ${school ? 'Tes sekolah' : 'Tes mandiri · Gratis'}</span>
         <h2>${count} pertanyaan dalam ${titles.length} bagian</h2>
-        <p>${titles.map(esc).join(' · ')}</p>
+        <ol class="mapping-parts">${titles.map(title => `<li>${esc(title)}</li>`).join('')}</ol>
         ${!school && s?.done ? '<small>Tes sekolah sudah selesai. Kamu tetap bisa mengisi tes mandiri.</small>' : ''}
         <p>${preview ? 'Gunakan jawaban rekaan. ' : ''}Kamu boleh melewati pertanyaan atau berhenti kapan saja.
           ${school ? 'Penyelesaian tes dicatat. Kamu bisa memilih untuk membagikan ringkasan kepada Guru BK.' : 'Jawaban dan ringkasan hanya ada di tab ini. Tes mandiri tidak tercatat sebagai tes sekolah.'}</p>
@@ -85,20 +85,20 @@ function questionnaire() {
   if (q.result) return mappingResult(q)
   const g = q.groups[q.page]
   const start = q.groups.slice(0, q.page).reduce((n, s) => n + s.questions.length, 0)
-  let previous = ''
+  const showSections = g.questions.some(item => item.section !== g.questions[0].section)
   return `<div class="narrow stack"><section class="panel stack">
-    <div class="spread"><b>Mental Mapping · Bagian ${q.page + 1} dari ${q.groups.length}</b>${btn('quizExit', 'Keluar', 'X', 'inline')}</div>
+    <div class="spread"><b><span class="quiz-prefix">Mental Mapping · </span>Bagian ${q.page + 1} dari ${q.groups.length}</b>${btn('quizExit', 'Keluar', 'X', 'inline')}</div>
     <h1>${esc(g.title)}</h1>
     ${quizRanges(q)}
     <div class="completion"><span id="answered">${answeredCount(q)}</span> dari ${q.total} terjawab
     <progress id="answerProgress" max="${q.total}" value="${answeredCount(q)}" aria-label="Pertanyaan terjawab"></progress></div>
-    <p>${preview ? 'Gunakan jawaban rekaan.' + (q.groups.length > 1 ? ' Pilih rentang nomor untuk berpindah bagian.' : '') : 'Jawab sesuai pengalamanmu. Lewati bagian yang belum ingin kamu jawab.'} Hindari nama asli dan informasi pribadi.</p>
-    <small>Jawaban hanya ada di tab ini sampai kamu keluar atau memuat ulang halaman. Pertanyaan kosong akan dilewati.</small>
+    <p>${preview ? 'Gunakan jawaban rekaan.' : 'Jawab sesuai pengalamanmu.'} Kamu boleh melewati pertanyaan. Hindari nama asli dan informasi pribadi.</p>
+    <small>Jawaban hanya ada di tab ini sampai kamu keluar atau memuat ulang halaman.</small>
     ${g.questions
       .map((item, i) => {
         const a = q.answers[item.id] || {}
-        const heading = previous !== item.section ? `<h2>${esc(item.section)}</h2>` : ''
-        previous = item.section
+        const heading = showSections && g.questions[i-1]?.section !== item.section
+          ? `<h2>${esc(item.section)}</h2>` : ''
         return `${heading}<fieldset class="question" data-item="${item.id}">
         <legend>${start + i + 1}. ${esc(item.text)}</legend>
         ${item.options ? `<div class="answers">${item.options.map((label, k) => `<label><input type="radio" name="${item.id}" value="${k}" ${a.value === k ? 'checked' : ''}>${esc(label)}</label>`).join('')}</div>` : ''}

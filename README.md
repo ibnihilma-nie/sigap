@@ -12,7 +12,7 @@ Buka [Coba Premium](https://sigap-black.vercel.app/?coba=siswa#sigi) untuk memil
 
 Mode ini menggunakan data sementara di memori halaman. Perubahan hilang saat keluar atau memuat ulang halaman. Mode coba tidak memanggil API akun, mengaktifkan langganan, mengunggah berkas, atau mengirim laporan ke sekolah.
 
-[Tes mandiri](https://sigap-black.vercel.app/#kuesioner) dapat dimulai tanpa akun atau token. Jawaban dan ringkasan hanya ada di tab pengguna. [Coba tes sekolah](https://sigap-black.vercel.app/?coba=siswa#kuesioner) memuat 86 pertanyaan yang sama dari `js/questions.js`. Pilih **Mulai Mental Mapping** dan gunakan rentang nomor untuk berpindah bagian.
+[Tes mandiri](https://sigap-black.vercel.app/#kuesioner) dapat dimulai tanpa akun atau token. Jawaban dan ringkasan hanya ada di tab pengguna. [Coba tes sekolah](https://sigap-black.vercel.app/?coba=siswa#kuesioner) memuat 50 pertanyaan yang sama dari `js/questions.js`. Pilih **Mulai Mental Mapping** dan gunakan rentang nomor untuk berpindah bagian.
 
 Di mode coba, buka [seminar siswa gratis](https://sigap-black.vercel.app/?coba=siswa#seminar) atau [seminar orang tua Premium](https://sigap-black.vercel.app/?coba=keluarga#seminar). Pilih **Detail seminar** untuk mendaftar atau membatalkan pendaftaran. Jadwal dan pendaftaran di mode coba hanya berlaku di tab tersebut.
 
@@ -120,14 +120,19 @@ Guru BK pada paket Gratis dapat mengajukan peningkatan dari menu **Paket**. Tida
 
 Guru BK memilih satu atau beberapa kelompok, tanggal mulai dan tanggal akhir berdasarkan WIB. Satu sekolah memiliki satu jadwal berjalan. Mengganti jadwal menutup akses ke sesi sekolah sebelumnya. Pengingat H-3 muncul di dasbor dan notifikasi saat siswa membuka SIGAP tiga hari sebelum tes.
 
-| Kelompok | Butir | Bentuk jawaban |
-| --- | ---: | --- |
-| Pengalaman di sekolah | 32 | Lima pilihan frekuensi, pertanyaan pembuka, jumlah, dan isian sesuai konteks |
-| Perundungan dan respons teman | 15 | Tidak Pernah, Jarang, Sering, Selalu |
-| Keterampilan sosial dan dukungan | 14 | Empat pilihan frekuensi yang sama, sementara |
-| Perasaan dan kebiasaan sehari-hari | 25 | Empat pilihan frekuensi yang sama, sementara |
+Versi ringkas untuk refleksi berisi 50 butir dari 86 pertanyaan awal. Redaksi dan opsi jawaban tetap mengikuti sumber di `js/questions.js`. Pertanyaan yang berulang serta rincian tentang siapa, jumlah siswa, dan waktu kejadian tidak ditanyakan lagi. Guru BK bisa memilih sebagian dari lima bagian untuk jadwal baru. Jadwal yang dibuat sebelum revisi tetap menggunakan bagian yang dipilih saat itu.
 
-Selama jadwal aktif, siswa yang terhubung ke sekolahnya langsung memulai tes sekolah tanpa token. Sistem mencatat pembukaan dan penyelesaian tes sekolah. Di luar jadwal atau setelah tes sekolah selesai, siswa dapat memulai tes mandiri dengan 86 pertanyaan. Tes mandiri tidak tercatat di sekolah. Jawaban terperinci berada dalam memori tab dan dihapus setelah penyelesaian. Pertanyaan boleh dilewati. Satu jawaban yang mengindikasikan pengalaman, kesaksian, atau perilaku terhadap teman dapat memunculkan saran dukungan. Jawaban tentang membantu teman, ketidakpastian, atau isian bebas tidak dipakai untuk menyimpulkan peran. Tidak ada ambang skor klinis atau diagnosis. Pada tes sekolah, siswa bisa meninjau dan memilih mengirim ringkasan dengan nama akun kepada BK.
+| Nomor | Bagian | Butir dari daftar awal |
+| --- | --- | --- |
+| 1–10 | Pengalamanmu di sekolah | Pengalaman di sekolah 2–11 |
+| 11–20 | Saat menjadi saksi | Pengalaman di sekolah 12 dan 16–21, Perundungan dan respons teman 15, Keterampilan sosial dan dukungan 5–6 |
+| 21–30 | Sikapmu terhadap teman | Pengalaman di sekolah 23–32 |
+| 31–40 | Keterampilan dan dukungan | Keterampilan sosial dan dukungan 1, 3 dan 7–14 |
+| 41–50 | Perasaan dan kebiasaan | Perasaan dan kebiasaan sehari-hari 1–4, 6, 12–13, 16–17 dan 23 |
+
+Setiap pertanyaan menampilkan opsi aslinya. Butir pengalaman memakai lima tingkat frekuensi atau jawaban Ya, Tidak, dan Tidak yakin. Nomor 10 dan 30 menyediakan isian tambahan opsional. Butir respons, keterampilan, dan kebiasaan memakai empat pilihan dari Tidak Pernah hingga Selalu. Penggunaan skala ini untuk keterampilan dan kebiasaan masih perlu ditinjau bersama Guru BK.
+
+Selama jadwal aktif, siswa yang terhubung ke sekolahnya langsung memulai tes sekolah tanpa token. Sistem mencatat pembukaan dan penyelesaian tes sekolah. Di luar jadwal atau setelah tes sekolah selesai, siswa dapat memulai tes mandiri dengan 50 pertanyaan. Tes mandiri tidak tercatat di sekolah. Jawaban terperinci berada dalam memori tab dan dihapus setelah penyelesaian. Pertanyaan boleh dilewati. Satu jawaban yang mengindikasikan pengalaman, kesaksian, atau perilaku terhadap teman dapat memunculkan saran dukungan. Jawaban tentang membantu teman, ketidakpastian, atau isian bebas tidak dipakai untuk menyimpulkan peran. Tidak ada ambang skor klinis atau diagnosis. Pada tes sekolah, siswa bisa meninjau dan memilih mengirim ringkasan dengan nama akun kepada BK.
 
 ## Pengujian
 
