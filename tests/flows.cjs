@@ -98,6 +98,7 @@ module.exports = function exerciseFlows(provision) {
       http,
       requests: () => requests,
       html,
+      modal:()=>nodes.modal.innerHTML,
       go,
       state: run('state'),
       refresh: () => run('refresh()')
@@ -283,7 +284,28 @@ module.exports = function exerciseFlows(provision) {
     assert.equal(regular.state.user, null)
     assert.match(regular.go('admin'), /Nama pengguna/)
   })
-  test('Visitors can finish all five parts privately without a school or a network submission', async () => {
+  test('Dummy QR only appears in parent preview and has no payment side effects', async () => {
+    const b=await browser('?coba=keluarga')
+    assert.match(b.go('seminar'),/Coba QRIS seminar/)
+    const before=b.requests(), tickets=b.state.events.size
+    b.run("actions.qrPreview('seminar')")
+    assert.match(b.modal(),/DEMO · Bukan alat pembayaran/)
+    assert.match(b.modal(),/Rp25.000/)
+    assert.match(b.modal(),/tidak dapat dipindai/)
+    assert.equal(b.state.events.size,tickets)
+    assert.equal(b.requests(),before)
+    assert.match(b.go('profil'),/Coba pembayaran Premium/)
+    b.run("actions.qrPreview('chat')")
+    assert.match(b.modal(),/Rp20.000/)
+    await b.run("actions.tryRole('siswa')")
+    assert.doesNotMatch(b.go('profil'),/qrPreview/)
+    const regular=await browser()
+    const realBefore=regular.requests()
+    regular.run("actions.qrPreview('chat')")
+    assert.doesNotMatch(regular.modal()||'',/DEMO/)
+    assert.equal(regular.requests(),realBefore)
+  })
+  test('Visitors can finish all three parts privately without a school or a network submission', async () => {
     const b = await browser()
     const plans = b.go('paket')
     assert.match(plans, /Berani Lapor dan Bantuan segera tetap gratis/)
@@ -297,8 +319,8 @@ module.exports = function exerciseFlows(provision) {
     await b.submit('startMapping', {})
     assert.equal(b.state.quiz.total, 25)
     assert.deepEqual(structuredClone(b.state.quiz.groups), groups)
-    b.state.quiz.answers['v3-experience-1'] = { value: 1 }
-    for (let i = 0; i < 5; i++) await b.run('actions.quizNext()')
+    b.state.quiz.answers['v4-locus-1'] = { value: 1 }
+    for (let i = 0; i < 3; i++) await b.run('actions.quizNext()')
     assert.match(b.html(), /Ringkasan pribadimu/)
     assert.doesNotMatch(b.html(), /quizShare/)
     await b.run('actions.quizShare()')
@@ -319,38 +341,39 @@ module.exports = function exerciseFlows(provision) {
     const q = b.state.quiz
     assert.equal(q.total, 25)
     assert.deepEqual(structuredClone(q.groups), groups)
-    q.answers['v3-witness-1'] = { value: 1 }
-    q.answers['v3-experience-1'] = { value: 0 }
-    q.answers['v3-witness-2'] = { value: 1 }
-    b.run("actions.quizJump('4')")
-    assert.match(b.html(), /25\. Saat ini aku merasa tidak aman/)
+    q.answers['v4-wellbeing-1'] = { value: 1 }
+    q.answers['v4-locus-1'] = { value: 0 }
+    q.answers['v4-wellbeing-2'] = { value: 1 }
+    b.run("actions.quizJump('2')")
+    assert.match(b.html(), /25\. Saya merasa sulit untuk menenangkan diri atau bersantai/)
     b.run("actions.quizJump('0')")
-    assert.equal(q.answers['v3-witness-1'].value,1)
-    assert.match(b.html(), /name="v3-experience-1" value="0" checked/)
+    assert.equal(q.answers['v4-wellbeing-1'].value,1)
+    assert.match(b.html(), /name="v4-locus-1" value="0" checked/)
     let number = 0
     for (const group of groups) {
       const html = b.html()
       for (const item of group.questions) {
+        for (const [value, label] of item.options.entries()) assert.ok(html.includes('name="'+item.id+'" value="'+value+'"'))
         assert.ok(html.includes('<legend>' + ++number + '. ' + item.text + '</legend>'))
       }
       await b.run('actions.quizNext()')
     }
     assert.equal(number, 25)
     assert.match(b.html(), /3 dari 25 pertanyaan terjawab/)
-    assert.match(b.html(), /Berani Lapor sebagai saksi/)
+    assert.match(b.html(), /Berani Lapor/)
     await b.run('actions.quizShare()')
     await b.run("actions.tryRole('bk')")
     assert.equal(b.state.checks.length, 1)
     assert.doesNotMatch(JSON.stringify(b.state.checks), /Isian pribadi|answers/)
     assert.match(b.go('hasil'), /25 butir|25 pertanyaan/)
-    await b.post('schedule', { start: b.state.today, end: b.state.today, groups: ['v3-support', 'v3-impact'] })
+    await b.post('schedule', { start: b.state.today, end: b.state.today, groups: ['v4-wellbeing', 'v4-distress'] })
     await b.run("actions.tryRole('siswa')")
     const updated = b.state.schedule
     assert.notEqual(updated.id, id)
-    assert.equal(updated.count, 10)
-    assert.match(b.go('kuesioner'), /10 pertanyaan/)
+    assert.equal(updated.count, 16)
+    assert.match(b.go('kuesioner'), /16 pertanyaan/)
     await b.submit('startMapping', {})
-    assert.deepEqual(structuredClone(b.state.quiz.groups), groups.slice(3))
+    assert.deepEqual(structuredClone(b.state.quiz.groups), groups.slice(1))
     assert.equal(b.requests(), 0)
   })
   test('Guided conversations, contextual actions and urgent support', async () => {
@@ -500,7 +523,7 @@ module.exports = function exerciseFlows(provision) {
       const selected = groups.map((g) => g.id)
       assert.deepEqual(
         groups.map((g) => g.questions.length),
-        [7, 4, 4, 5, 5]
+        [9, 8, 8]
       )
       assert.equal(new Set(groups.flatMap((g) => g.questions.map((q) => q.id))).size, 25)
       const schedule = { start: day(3), end: day(4), groups: selected }
@@ -531,16 +554,20 @@ module.exports = function exerciseFlows(provision) {
       assert.equal(q.total, 25)
       assert.deepEqual(structuredClone(q.groups), groups)
       q.answers = {
-        'v3-witness-1': { value: 3 },
-        'v3-impact-5': { value: 4 },
-        'v3-experience-1': { value: 0 }
+        'v4-wellbeing-1': { value: 3 },
+        'v4-distress-5': { value: 3 },
+        'v4-locus-1': { value: 0 }
       }
-      assert.ok(student.run('summarize(state.quiz).subjects.includes("witness")'))
-      for (const count of [7, 4, 4, 5, 5]) {
+      assert.equal(student.run('summarize(state.quiz).urgency'),null)
+      assert.equal(student.run('summarize(state.quiz).count'),3)
+      assert.equal(student.run('summarize(state.quiz).subjects.length'),0)
+      for (const count of [9, 8, 8]) {
         assert.equal((student.html().match(/<fieldset/g) || []).length, count)
         await student.run('actions.quizNext()')
       }
-      assert.match(student.html(), /Berani Lapor sebagai saksi/)
+      assert.match(student.html(), /Berani Lapor/)
+      assert.match(student.html(), /Ringkasan jawaban per bagian/)
+      assert.doesNotMatch(student.html(), /Prioritas cek keamanan|Pemantauan dan edukasi/)
       await bk.refresh()
       assert.equal(bk.state.checks.length, 0)
       await student.run('actions.quizShare()')

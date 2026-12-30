@@ -233,7 +233,7 @@ Saya sering menawarkan bantuan kepada orang lain, seperti orang tua, guru, atau 
 // New section IDs keep old school schedules independent of this selection.
 // SIGAP 2026: 25 concise reflection prompts for SMP (grades VII-IX).
 // Product indicators, NOT a clinically validated diagnostic or risk prediction scale.
-function mentalMappingGroups() {
+function legacyV3MappingGroups() {
   const frequency = ['Tidak pernah', 'Sekali', 'Beberapa kali', 'Sering', 'Hampir setiap hari']
   const support = ['Tidak pernah', 'Jarang', 'Kadang-kadang', 'Sering', 'Selalu']
   const specs = [
@@ -282,7 +282,71 @@ function mentalMappingGroups() {
     }))
   }))
 }
+// Version 4: exact user-supplied, shortened SMP/MTs reflection instrument.
+// Separate IDs prevent reinterpretation of old school schedules.
+function mentalMappingGroups() {
+  const specs = [
+    ['v4-locus', 'A. Locus of Control', ['Ya', 'Tidak'], [
+      'Apakah kamu merasa sulit memperbaiki kesalahan yang sudah kamu lakukan?',
+      'Jika ada teman yang memukulmu, apakah kamu merasa sulit untuk menghentikannya?',
+      'Apakah kamu pernah merasa ada orang yang bersikap tidak baik kepadamu tanpa alasan yang jelas?',
+      'Apakah kamu merasa mudah meminta teman melakukan sesuatu yang kamu inginkan?',
+      'Apakah kamu sering merasa sulit mengubah pendapat temanmu?',
+      'Apakah kamu percaya bahwa orang lain akan menyukai atau tidak menyukaimu berdasarkan cara kamu bersikap?',
+      'Apakah kamu merasa guru mau mendengarkan pendapat atau cerita yang disampaikan siswa?',
+      'Apakah kamu sering merasa percuma melakukan sesuatu dengan caramu sendiri di sekolah?',
+      'Apakah kamu merasa bahwa apa yang kamu lakukan hari ini dapat memengaruhi keadaanmu di masa depan?'
+    ]],
+    ['v4-wellbeing', 'B. Mental Well-being Scale', ['Tidak Pernah', 'Jarang', 'Kadang-kadang', 'Sering', 'Sepanjang Waktu'], [
+      'Saya merasa yakin bahwa masa depan saya akan baik.',
+      'Saya merasa bahwa diri saya berguna.',
+      'Saya merasa mampu menghadapi masalah dengan baik.',
+      'Saya dapat berpikir dengan jernih.',
+      'Saya merasa nyaman dengan diri saya sendiri.',
+      'Saya merasa percaya diri.',
+      'Saya merasa disayangi oleh orang-orang di sekitar saya.',
+      'Saya merasa ceria atau bahagia.'
+    ]],
+    ['v4-distress', 'C. Depression Anxiety Stress Scales', ['Tidak Ada/Tidak Pernah', 'Kadang-kadang', 'Sering', 'Hampir Setiap Saat'], [
+      'Saya merasa sedih atau tertekan.',
+      'Saya kehilangan minat untuk melakukan berbagai hal, seperti makan, bermain, belajar, atau berkumpul dengan teman.',
+      'Saya merasa tidak punya harapan bahwa keadaan akan menjadi lebih baik.',
+      'Saya merasa takut meskipun tidak tahu penyebabnya.',
+      'Saya mudah merasa panik.',
+      'Saya merasa khawatir akan panik dan melakukan sesuatu yang membuat saya malu di depan orang lain.',
+      'Saya sering bereaksi secara berlebihan ketika menghadapi suatu keadaan.',
+      'Saya merasa sulit untuk menenangkan diri atau bersantai.'
+    ]]
+  ]
+  return specs.map(([id,title,options,lines])=>({
+    id,title,questions:lines.map((text,i)=>({
+      id:id+'-'+(i+1), text, section:title, kind:options.length===2?'yes':'scale', category:null, options:[...options]
+    }))
+  }))
+}
+
+// Display response distributions, not scores, thresholds, diagnoses or inferred bullying roles.
+// These shortened/adapted items are not equivalent to validated full instruments.
+function describeMapping(answers,groups) {
+  const sections=groups.map(group=>{
+    const options=group.questions[0].options
+    const distribution=options.map(label=>({label,count:0}))
+    let answered=0
+    for(const item of group.questions) {
+      const value=answers[item.id]?.value
+      if(!Number.isInteger(value)||value<0||value>=item.options.length)continue
+      distribution[value].count++;answered++
+    }
+    return {title:group.title,answered,total:group.questions.length,distribution}
+  })
+  return {
+    count:sections.reduce((sum,g)=>sum+g.answered,0), sections, subjects:[], urgency:null,
+    summary:'Aku ingin membicarakan pengalaman, perasaan, atau dukungan yang tersedia bersama Guru BK.'
+  }
+}
+
 function assessMapping(answers,groups) {
+  if(groups.some(g=>g.id.startsWith("v4-")))return describeMapping(answers,groups)
   const indicators = []
   const subjects = new Set()
   let count=0
@@ -314,5 +378,6 @@ function assessMapping(answers,groups) {
 if (typeof module !== 'undefined') {
   module.exports = mentalMappingGroups
   module.exports.original = originalMappingGroups
+  module.exports.legacyV3 = legacyV3MappingGroups
   module.exports.assess = assessMapping
 }

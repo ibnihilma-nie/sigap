@@ -2,6 +2,7 @@
 const mentalMappingGroups = require('../js/questions')
 const groups = mentalMappingGroups()
 const original = mentalMappingGroups.original()
+const legacyV3 = mentalMappingGroups.legacyV3()
 const bank = new Map(original.flatMap(g=>g.questions.map(q=>[q.id,q])))
 const pick=(group,...ids)=>ids.map(i=>bank.get(group+'-'+i))
 const legacyV2=[
@@ -16,7 +17,7 @@ const legacyV2=[
 // and the questions, even if a teacher originally selected just one section.
 function scheduledGroups(groupsJson) {
   const ids = JSON.parse(groupsJson)
-  const version = groups.some(g => ids.includes(g.id)) ? groups : legacyV2.some(g=>ids.includes(g.id))?legacyV2:original
+  const version = groups.some(g => ids.includes(g.id)) ? groups : legacyV3.some(g => ids.includes(g.id)) ? legacyV3 : legacyV2.some(g=>ids.includes(g.id))?legacyV2:original
   return version.filter(g => ids.includes(g.id))
 }
 

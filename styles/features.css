@@ -391,3 +391,45 @@ form input[type='file'] {
 fieldset input {
   scroll-margin-top: 85px;
 }
+
+/* Isolated demo-only payment placeholder. No QR payment payload. */
+.qr-placeholder {
+  position: relative;
+  width: min(100%, 216px);
+  aspect-ratio: 1;
+  background: #fff;
+  padding: 12px;
+  border: 1px solid #dad5e8;
+  border-radius: 12px;
+  margin: 0 auto;
+}
+.qr-placeholder-grid {
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  grid-template-rows: repeat(13, 1fr);
+  width: 100%;
+  height: 100%;
+}
+.qr-placeholder-grid .on { background: #28223b; }
+.qr-placeholder strong {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #402c71;
+  background: #fff;
+  border: 2px solid #402c71;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 1rem;
+  letter-spacing: .08em;
+}
+
+/* Descriptive reflection results, without severity or diagnostic indicators. */
+.mapping-indicator.stack {
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: 14px;
+}
+.mapping-indicator.stack .spread { gap: 8px; }
+.mapping-indicator.stack .spread small { white-space: nowrap; }
