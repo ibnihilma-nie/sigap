@@ -62,13 +62,13 @@ function familyLessons(){
 const seminarTopics=[['Pencegahan dan deteksi dini','Tanda perundungan, cara mencegah dan membangun sekolah aman'],['Komunikasi dan dukungan emosi','Mendengarkan anak, respons tanpa menyalahkan, dan membangun kepercayaan'],['Keamanan digital','Cyberbullying, privasi, bukti digital, dan batas penggunaan media sosial'],['Pemulihan dan tindak lanjut','Langkah setelah kejadian, pendampingan, dan pemulihan yang aman']]
 function seminars(){
   const student=state.role==='siswa'
-  if(!student&&!premium())return `<div class="narrow stack">${seminarAccess()}${nextSteps([['parenting','Panduan orang tua','BookHeart'],['konsultasi','Konsultasi','MessagesSquare']])}</div>`
+  if(!student&&!premium()&&!modules.some(m=>m.type==='Seminar'&&m.price>0))return `<div class="narrow stack">${seminarAccess()}${nextSteps([['parenting','Panduan orang tua','BookHeart'],['konsultasi','Konsultasi','MessagesSquare']])}</div>`
   const title=student?'Seminar siswa':'Seminar orang tua'
-  const subtitle=student?'Gratis untuk siswa di sekolah terhubung.':'Termasuk dalam paket Premium sekolah.'
+  const subtitle=student?'Gratis untuk siswa.':'Seminar sekolah Premium dan tiket individu sesuai jadwal.'
   const items=modules.map((m,i)=>m.type==='Seminar'&&m.audience===state.role?moduleCard(m,i):'').join('')
   return `<div class="stack">${heading(title,subtitle)}
     <section class="panel stack"><h2>Pilih materi sesuai kebutuhan</h2><div class="halves">${seminarTopics.map(([title,body])=>`<article class="choice"><strong>${esc(title)}</strong><p>${esc(body)}</p></article>`).join('')}</div><small>Topik adalah klasifikasi materi usulan; jadwal dan ketersediaan mengikuti seminar yang diterbitkan sekolah.</small></section>
-    ${!state.user.school?joinForm():items?`<div class="thirds">${items}</div>`:empty('Belum ada seminar terjadwal.')}
+    ${items?`<div class="thirds">${items}</div>`:empty('Belum ada seminar terjadwal.')}
     ${nextSteps(student?[['belajar','Ruang Belajar','BookOpen'],['sigi','SIGI Chat','MessagesSquare']]:[['parenting','Panduan orang tua','BookHeart'],['konsultasi','Konsultasi','MessagesSquare']])}</div>`
 }
 function consultList(bk=false){
@@ -127,8 +127,8 @@ function manage(kind){
     <div><b>${esc(a.name)}</b><small>${roles[a.role][0]} · ${esc(a.schoolName||'SIGAP')} · ${a.active?'Aktif':'Nonaktif'}</small></div>
     ${a.role==='admin'?'':btn('toggleAccount',a.active?'Nonaktifkan':'Aktifkan','','chip',a.id)}</div>`):modules.map(toggleRow)
   return `<div class="stack"><div class="spread">${heading(title)}
-    ${kind==='sekolah'?btn('apply','Daftarkan sekolah','Plus'):kind==='konten'?btn('newMaterial','Tambah modul','Plus'):''}</div>
-    ${rows.join('')||empty('Belum ada data.')}</div>`
+    ${kind==='sekolah'?btn('apply','Daftarkan sekolah','Plus')+(!preview?btn('referenceForm','Catat referensi resmi','School','chip'):''):kind==='konten'?btn('newMaterial','Tambah modul','Plus')+(!preview?btn('paidSeminarForm','Tambah seminar individu','CalendarDays','chip'):''):''}</div>
+    ${rows.join('')||empty('Belum ada data.')}${kind==='akun'&&!preview?guardianAdmin():''}</div>`
 }
 function profile(){
   const [role]=roles[state.role]
@@ -136,5 +136,35 @@ function profile(){
     <article class="panel stack"><div class="identity profile-id">${avatar}<div><b>${esc(state.user.name)}</b><small>${role} · ${esc(state.user.schoolName||'SIGAP')}</small></div></div>
     ${link('paket',premium()?'Premium aktif':'Lihat manfaat Premium','Crown','choice')}
     ${btn('privacy','Privasi','LockKeyhole','choice')}${btn('reset','Keluar','LogOut','choice')}</article>
+    ${!preview&&['siswa','keluarga'].includes(state.role)?guardianPanel():''}
     ${!state.user.school&&state.role!=='admin'?joinForm():''}</div>`
 }
+
+function guardianPanel(){
+  const student=state.role==='siswa'
+  return `<section class="panel stack"><h2>Hubungan akun wali</h2><p>Wali tidak menerima isi chat, laporan atau jawaban mapping. Hubungan hanya untuk akses layanan yang disetujui.</p>
+  ${student?btn('guardianInvite','Buat kode undangan wali','KeyRound','button soft'):`<form class="stack" data-form="guardianClaim"><label>Kode dari siswa<input name="invite" required maxlength="40" autocomplete="off"></label><button class="button">Ajukan hubungan</button></form>`}
+  ${(state.guardianLinks||[]).map(l=>`<div class="choice stack"><b>${esc(l.name)}</b><small>${esc(({pending:'Menunggu persetujuan siswa',consented:'Menunggu pemeriksaan wali oleh administrator',verified:'Terverifikasi',revoked:'Dicabut'})[l.state])}</small>${student&&l.state==='pending'?btn('guardianConsent','Setujui wali ini','Check','chip',l.guardian):''}${l.state!=='revoked'?btn('guardianRevoke','Cabut akses','X','chip',student?l.guardian:l.student):''}</div>`).join('')}
+  ${!student?(state.guardianLinks||[]).filter(l=>l.state==='verified').map(l=>btn('individualChat','Ajukan Premium Chat untuk '+l.name,'Crown','chip',l.student)).join(''):''}
+  ${!student?(state.orders||[]).map(o=>`<div class="choice"><b>${esc(o.product)} · Rp${o.amount.toLocaleString('id-ID')}</b><small>${esc(o.state)}</small>${o.state==='pending'?btn('payQr','Buka atau cek QRIS','CreditCard','chip',o.id):''}</div>`).join(''):''}
+  ${student?btn('mappingRevoke','Tarik ringkasan mapping dari Guru BK','LockKeyhole','chip'):''}</section>`
+}
+actions.guardianInvite=async()=>{const r=await api('guardian-invite',{});dialog('Kode undangan wali','<p>Berikan hanya kepada wali tepercaya. Berlaku 10 menit, sekali pakai.</p><p class="user-text">'+esc(r.invite)+'</p>')}
+forms.guardianClaim=d=>save('guardian-claim',Object.fromEntries(d),'Permintaan tercatat.')
+actions.guardianConsent=id=>dialog('Setujui hubungan wali?',`<p>Setujui hanya jika ini benar-benar wali yang kamu kenal. Tim SIGAP harus memeriksa kewenangan wali sebelum akses aktif.</p>${btn('confirmGuardian','Setujui','Check','button',id)}`)
+actions.confirmGuardian=id=>save('guardian-consent',{guardian:Number(id),confirm:true},'Persetujuan dicatat.')
+actions.guardianRevoke=id=>save('guardian-revoke',state.role==='siswa'?{guardian:Number(id)}:{student:Number(id)},'Akses dicabut.')
+actions.mappingRevoke=()=>save('mapping-revoke',{},'Ringkasan tidak lagi tampil pada dasbor BK.')
+function guardianAdmin(){return `<section class="panel stack"><h2>Verifikasi hubungan wali</h2><p>Periksa identitas dan kewenangan wali secara privat melalui SOP. Jangan unggah dokumen pribadi ke SIGAP.</p>${(state.guardianLinks||[]).map(l=>`<div class="choice">Siswa #${l.student} · Wali #${l.guardian} ${btn('guardianVerify','Verifikasi','Check','chip',l.student+'-'+l.guardian)}</div>`).join('')||empty('Tidak ada permintaan menunggu.')}</section>`}
+actions.guardianVerify=value=>{const [student,guardian]=value.split('-');dialog('Verifikasi wali',`<form class="stack" data-form="guardianVerify"><input type="hidden" name="student" value="${student}"><input type="hidden" name="guardian" value="${guardian}"><label class="choice"><input type="checkbox" name="confirm" required>Identitas dan kewenangan wali sudah diperiksa secara terpisah.</label><button class="button">Verifikasi</button></form>`)}
+forms.guardianVerify=d=>save('guardian-verify',{...Object.fromEntries(d),confirm:d.has('confirm')},'Hubungan wali terverifikasi.')
+actions.referenceForm=()=>dialog('Catat referensi sekolah resmi',`<form class="stack" data-form="reference"><a href="https://referensi.data.kemendikdasmen.go.id/satpen/cari" target="_blank" rel="noopener noreferrer">Buka referensi Kemendikdasmen</a><label>NPSN<input name="npsn" required maxlength="8" pattern="[A-Za-z0-9]{8}"></label><label>Nama resmi<input name="name" required maxlength="100"></label><label>Wilayah<select name="city">${options(['Jakarta Selatan','Jakarta Timur','Jakarta Barat','Jakarta Utara','Jakarta Pusat','Kabupaten Kepulauan Seribu','Kota Tangerang Selatan','Kota Tangerang','Kabupaten Tangerang','Kota Depok','Kota Bogor','Kabupaten Bogor','Kota Bekasi','Kabupaten Bekasi'])}</select></label><label>Jenjang<select name="level">${options(['SMP','MTs'])}</select></label><label class="choice"><input name="confirm" type="checkbox" required>Saya telah memeriksa NPSN, nama, wilayah dan jenjang dari sumber resmi.</label><button class="button">Simpan referensi</button></form>`)
+forms.reference=d=>save('school-reference',{...Object.fromEntries(d),source:'https://referensi.data.kemendikdasmen.go.id/satpen/cari',confirm:d.has('confirm')},'Referensi resmi tercatat.')
+
+actions.individualChat=id=>dialog('Premium Chat individu',`<p>Harga final tersedia dari server sebelum QRIS dibuka. Hanya untuk siswa yang telah menyetujui wali terverifikasi. Pembayaran tidak membagikan isi chat.</p>${btn('orderChat','Buat pesanan','Crown','button',id)}`)
+actions.orderChat=async id=>{const o=await save('individual-order',{student:Number(id),product:'chat'});dialog('Pesanan QRIS',`<p>Total Rp${o.amount.toLocaleString('id-ID')}. Jangan membayar jika nominal berbeda.</p>${btn('payQr','Buka QRIS','CreditCard','button',o.id)}`)}
+actions.payQr=async id=>{const r=await save('qris-checkout',{id});dialog('Status pembayaran',`<p>${r.sandbox?'Sandbox pengujian — tidak memberikan akses produksi. ':''}Status: ${esc(r.state)}.</p>${r.ticket?'<p>ID tiket: '+esc(r.ticket)+'</p>':''}${r.qrUrl?`<a class="button" href="${esc(r.qrUrl)}" target="_blank" rel="noopener noreferrer">Buka QRIS resmi</a>`:''}${btn('payQr','Cek status','RotateCcw','chip',id)}`)}
+
+actions.paidSeminarForm=()=>dialog('Publikasikan seminar orang tua',`<form class="stack" data-form="paidSeminar"><label>Judul<input name="title" required maxlength="120"></label><label>Topik<input name="category" required maxlength="80"></label><label>Tanggal<input type="date" name="date" required min="${today()}"></label><label>Kapasitas<input type="number" name="capacity" min="1" max="10000" required></label><label>Waktu, lokasi, penyelenggara dan informasi kegiatan<textarea name="body" maxlength="1800" required></textarea></label><p>Harga mengikuti konfigurasi server. Publikasikan hanya kegiatan yang benar-benar tersedia.</p><button class="button">Terbitkan</button></form>`)
+forms.paidSeminar=d=>save('paid-seminar-create',Object.fromEntries(d),'Seminar diterbitkan.')
+actions.reservePaid=async id=>{const o=await save('seminar-order',{id});dialog('Reservasi kursi',`<p>Kursi ditahan sementara. Total Rp${o.amount.toLocaleString('id-ID')}. Tiket hanya terbit setelah pembayaran terverifikasi.</p>${btn('payQr','Buka QRIS','CreditCard','button',o.id)}`)}

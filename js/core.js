@@ -12,7 +12,7 @@ const logo = `<a class="logo" href="#beranda" aria-label="SIGAP, beranda"><img s
 const avatar = '<span class="avatar"><img class="sigi" src="assets/sigi-profil.webp" alt=""></span>'
 const blankState=()=>({
   user:null, role:'siswa', partners:[], seen:new Set(), events:new Set(), reports:[], chats:[], step:'start',
-  checks:[], appointments:[], readAlerts:false, notes:[], sort:'all', draft:null,
+  guardianLinks:[], orders:[], tickets:[], checks:[], appointments:[], readAlerts:false, notes:[], sort:'all', draft:null,
   selection:null, quiz:null, lastCase:null, learnTab:'Semua', skin:'auto', groups:[], schools:[], accounts:[]
 })
 const state=blankState()

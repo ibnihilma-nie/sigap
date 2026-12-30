@@ -45,7 +45,7 @@ actions.reportAs=path=>{
 }
 actions.replaceDraft=path=>{state.draft=null;state.reportPath=path;go('lapor')}
 function newReport(){
-  if(!state.user.school)return `<div class="narrow stack">${heading('Berani Lapor')}${joinForm()}${urgentNotice()}</div>`
+  if(!state.user.school)return `<div class="narrow stack">${heading('Berani Lapor','Bantuan gratis untuk siswa individu.')}${urgentNotice()}${notice('SIGAP belum memiliki petugas penerima laporan individu. Ceritamu tidak dikirim ke sekolah tanpa hubungan sekolah yang sah. Kamu dapat meminta bantuan orang dewasa tepercaya secara privat.','LockKeyhole')}${btn('talk','Cara meminta bantuan','HandHeart','choice')}${link('sigi','Bicarakan langkah aman dengan SIGI','MessagesSquare','choice')}${joinForm()}</div>`
   const path=state.reportPath||state.path
   const d=state.draft??={index:0,role:positions[{self:0,witness:1,reflect:2}[path]],visibility:privacy[0]}
   state.reportPath=null

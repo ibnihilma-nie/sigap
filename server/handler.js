@@ -57,7 +57,11 @@ async function download(store, op, u) {
           )
         : null
   access(row?.bytes)
-  if (row.seminar) access(u.role === 'bk' || canAttend(u, row.audience))
+  if (row.seminar) {
+    const inv=await store.get('SELECT price FROM seminar_inventory WHERE material=?',id)
+    if(Number(inv?.price)>0)access(u.role==='admin'||(u.role==='keluarga'&&await store.get('SELECT ticket FROM seminar_tickets WHERE material=? AND owner=?',id,u.id)))
+    else access(u.role === 'bk' || canAttend(u, row.audience))
+  }
   return { file: row, kind }
 }
 function handler(database, { origin, hosted = false } = {}) {
@@ -85,6 +89,16 @@ function handler(database, { origin, hosted = false } = {}) {
       const key = req.headers.cookie?.match(/(?:^|;\s*)sigap=([A-F0-9]{64})\b/)?.[1] || ''
       const publicOrigin = origin || (hosted ? 'https://' : 'http://') + req.headers.host
       const read = req.method === 'GET'
+      const webhook = op === 'qris-webhook' && req.method==='POST'
+      if(webhook){
+        access(req.headers['content-type']?.split(';')[0]==='application/json')
+        const event=await payload(req,op)
+        const config=require('./qris').settings()
+        access(require('./qris').signature(event,config.key))
+        const db=await database()
+        const result=await db.transaction(store=>require('./qris').webhook(store,event,config))
+        return json(result)
+      }
       if (!read) {
         access(
           req.method === 'POST' &&

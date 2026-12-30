@@ -145,7 +145,7 @@ function plans(){
     ${sigapPrices.individual.map(([n,p])=>'<div class="spread"><span>'+esc(n)+'</span><strong>'+rupiah(p)+'</strong></div>').join('')}
     ${benefits(['Paket individu: mapping 1x, chat 6 bulan, seminar 1x','Akses laporan untuk orang tua hanya dengan persetujuan anak dan verifikasi','Berani Lapor dan Bantuan segera tetap gratis'])}
     ${link('daftar','Daftar akun individu','UserRound','button soft')}
-    <small>Checkout, aktivasi otomatis, tautan orang tua, dan pembayaran QRIS membutuhkan integrasi pembayaran dan pemeriksaan keamanan sebelum tersedia.</small>
+    <small>Hubungan akun orang tua tersedia setelah persetujuan dan verifikasi. Pembayaran QRIS hanya dapat digunakan jika integrasi merchant diaktifkan; produk lain menunggu kesiapan layanan.</small>
   </article></div></section>`
 }
 function partners(){
@@ -156,8 +156,8 @@ function partners(){
 }
 actions.apply=plan=>dialog('Pendaftaran sekolah',`<form class="stack" data-form="apply">
   <label>Nama sekolah<input name="name" required maxlength="100"></label>
-  <label>Area sekolah (Jabodetabek)<select name="city" required><option value="">Pilih wilayah</option>${['Jakarta Selatan','Jakarta Timur','Jakarta Barat','Jakarta Utara','Jakarta Pusat','Kota Tangerang Selatan','Kota Tangerang','Kabupaten Tangerang','Kota Depok','Kota Bogor','Kabupaten Bogor','Kota Bekasi','Kabupaten Bekasi'].map(v=>'<option>'+esc(v)+'</option>').join('')}</select></label>
-   <label>NPSN sekolah<input name="npsn" minlength="6" maxlength="12" pattern="[A-Za-z0-9]{6,12}" placeholder="Nomor identitas sekolah" required></label>
+  <label>Area sekolah (Jabodetabek)<select name="city" required><option value="">Pilih wilayah</option>${['Jakarta Selatan','Jakarta Timur','Jakarta Barat','Jakarta Utara','Jakarta Pusat','Kabupaten Kepulauan Seribu','Kota Tangerang Selatan','Kota Tangerang','Kabupaten Tangerang','Kota Depok','Kota Bogor','Kabupaten Bogor','Kota Bekasi','Kabupaten Bekasi'].map(v=>'<option>'+esc(v)+'</option>').join('')}</select></label>
+   <label>NPSN sekolah<input name="npsn" minlength="8" maxlength="8" pattern="[A-Za-z0-9]{8}" placeholder="Nomor identitas sekolah" required></label>
    <small>Periksa NPSN dan nama sekolah melalui referensi resmi Kemendikdasmen. SIGAP belum terhubung otomatis ke Dapodik; data pengajuan harus diverifikasi administrator. Kode sekolah SIGAP berbeda dari NPSN dan kode registrasi Dapodik.</small>
    <a class="inline" href="https://referensi.data.kemendikdasmen.go.id/satpen/cari" rel="noopener noreferrer" target="_blank">Cari sekolah resmi berdasarkan NPSN atau wilayah</a>
   <label>Penanggung jawab<input name="contact" required maxlength="80"></label>

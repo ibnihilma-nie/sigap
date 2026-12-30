@@ -30,7 +30,7 @@ function learning(){
   return `<div class="stack"><div class="lesson-intro">${heading('Ruang Belajar','Temukan e-modul, video, dan kegiatan sekolah.')}${sigi('baca')}</div>
     ${state.role==='bk'?`<div class="row">${btn('newMaterial','Unggah e-modul atau video','FilePlus')}${btn('newSeminar','Tambah seminar','CalendarPlus','button soft')}</div>`:''}
     <div class="row">${['Semua','Modul','Video','Seminar'].map(t=>btn('learnTab',t,'',state.learnTab===t?'chip active':'chip',t)).join('')}</div>
-    ${state.role==='keluarga'&&!premium()&&state.learnTab==='Seminar'?seminarAccess():`
+    ${state.role==='keluarga'&&!premium()&&state.learnTab==='Seminar'&&!modules.some(m=>m.type==='Seminar'&&m.price>0)?seminarAccess():`
     <div class="thirds">${modules.map((m,i)=>state.learnTab==='Semua'||m.type===state.learnTab||(state.learnTab==='Video'&&m.url?.startsWith('https://www.youtube.com'))?moduleCard(m,i):'').join('')||empty('Belum ada materi di bagian ini.')}</div>`}
     ${state.role==='bk'?`<section class="panel stack"><h2>Materi sekolah</h2>${modules.filter(m=>m.school).map(m=>toggleRow(m)).join('')||empty('Belum ada unggahan.')}</section>`:''}
     ${nextSteps([['kuesioner','Mental Mapping','ClipboardCheck'],['sigi','SIGI Chat','MessagesSquare'],['hasil','Atur Mental Mapping','CalendarDays']])}</div>`
@@ -46,10 +46,12 @@ actions.read=i=>{
     ${state.role!=='bk'?link('sigi','Tanya Sigi','MessagesSquare','button soft'):''}</div>`)
 }
 function eventButton(m){
-  if(state.role==='bk'||state.role==='admin')return '<small>Pendaftaran tersedia untuk peserta seminar.</small>'
+  if(state.role==='bk'||state.role==='admin')return !preview&&!m.price?btn('seminarCapacity','Atur kapasitas','CalendarDays','chip',m.id):'<small>Pendaftaran tersedia untuk peserta seminar.</small>'
+  const ticket=state.tickets?.find(t=>t.material===m.id)?.ticket
+  if(m.price>0&&state.role==='keluarga')return ticket?'<small>ID tiket: '+esc(ticket)+'</small>':btn('reservePaid','Reservasi kursi','CalendarDays','button',m.id)
   if(m.audience!==state.role || (state.role==='keluarga'&&!premium()))return ''
   if(m.seminar<today())return '<small>Seminar telah berakhir.</small>'
-  return btn('event',state.events.has(m.id)?'Batalkan pendaftaran':'Daftar seminar','CalendarDays','button',m.id)
+  return (ticket?'<small>ID tiket: '+esc(ticket)+'</small>':'')+btn('event',state.events.has(m.id)?'Batalkan pendaftaran':'Daftar seminar','CalendarDays','button',m.id)
 }
 actions.mark=i=>{
   state.seen.add(modules[i].id)
@@ -58,8 +60,8 @@ actions.mark=i=>{
 }
 actions.event=async id=>{
   const cancel=state.events.has(id)
-  await save('event',{id,cancel},cancel?'Pendaftaran dibatalkan.':'Pendaftaran tersimpan.')
-  if(!cancel)dialog('Terdaftar di seminar',nextSteps([['sigi','Tanya Sigi','MessagesSquare'],['konsultasi','Konsultasi keluarga','Heart'],['kuesioner','Mental Mapping','ClipboardCheck']]))
+  const result=await save('event',{id,cancel},cancel?'Pendaftaran dibatalkan.':'Pendaftaran tersimpan.')
+  if(!cancel)dialog('Terdaftar di seminar',(result?.ticket?'<p>ID tiket: <b>'+esc(result.ticket)+'</b></p>':'')+nextSteps([['sigi','Tanya Sigi','MessagesSquare'],['konsultasi','Konsultasi keluarga','Heart'],['kuesioner','Mental Mapping','ClipboardCheck']]))
 }
 function materialDialog(seminar=false){
   dialog(seminar?'Seminar sekolah':'Tambah materi',`<form class="stack" data-form="material">
@@ -68,6 +70,7 @@ function materialDialog(seminar=false){
       <option value="siswa">Siswa · Gratis</option>
       <option value="keluarga" ${premium()?'':'disabled'}>Orang tua · Premium</option></select></label>
       ${premium()?'':'<small>Seminar untuk orang tua tersedia pada paket Premium.</small>'}`:''}
+    ${seminar?'<label>Kapasitas kursi<input type="number" name="capacity" min="1" max="10000" required></label><label>Kategori<input name="category" maxlength="80" required></label>':''}
     ${seminar?'<label>Tanggal seminar<input name="seminar" type="date" min="'+today()+'" required></label>':''}
     <label>${seminar?'Waktu, lokasi, dan informasi kegiatan':'Deskripsi atau isi modul'}<textarea rows="3" maxlength="1800" name="body" ${seminar?'required':''}></textarea></label>
     ${state.role==='bk'?`${preview?'<small>Gunakan teks atau tautan YouTube untuk mencoba. Unggahan PDF tersedia di akun Guru BK.</small>':'<label>E-modul PDF (maks. 5 MB)<input type="file" accept=".pdf,application/pdf" name="pdf"></label>'}
@@ -93,3 +96,6 @@ function followUp(){
 }
 forms.note=d=>{const n=d.get('note').trim();if(n){state.notes.unshift(n);render();notify('Catatan disimpan di sesi ini.')}}
 actions.removeNote=i=>{state.notes.splice(+i,1);render()}
+
+actions.seminarCapacity=id=>dialog('Atur kapasitas seminar',`<form class="stack" data-form="seminarCapacity"><input type="hidden" name="id" value="${esc(id)}"><label>Kapasitas<input type="number" name="capacity" required min="1" max="10000"></label><label>Kategori<input name="category" required maxlength="80"></label><button class="button">Simpan</button></form>`)
+forms.seminarCapacity=d=>save('seminar-capacity',Object.fromEntries(d),'Kapasitas diperbarui.')

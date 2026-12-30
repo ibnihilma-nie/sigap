@@ -74,7 +74,7 @@ function questionnaire() {
         <ol class="mapping-parts">${titles.map(title => `<li>${esc(title)}</li>`).join('')}</ol>
         ${!school && s?.done ? '<small>Tes sekolah sudah selesai. Kamu tetap bisa mengisi tes mandiri.</small>' : ''}
         <p>${preview ? 'Gunakan jawaban rekaan. ' : ''}Kamu boleh melewati pertanyaan atau berhenti kapan saja.
-          ${school ? 'Penyelesaian tes dicatat. Jika terindikasi bahaya serius, peringatan singkat (tanpa jawaban rinci) diteruskan kepada Guru BK untuk memeriksa keamananmu. Kamu memilih sendiri apakah ringkasan lainnya dibagikan.' : 'Jawaban dan ringkasan hanya ada di tab ini. Refleksi individu tersimpan hanya di tab ini; belum termasuk laporan digital premium atau akses orang tua.'}</p>
+          ${school ? 'Penyelesaian tes dicatat. Tidak ada ringkasan atau peringatan otomatis ke Guru BK. Kamu sendiri memilih apakah akan membagikan ringkasan. Jika tidak aman, cari bantuan langsung.' : 'Jawaban dan ringkasan hanya ada di tab ini. Refleksi individu tersimpan hanya di tab ini; belum termasuk laporan digital premium atau akses orang tua.'}</p>
         <form data-form="startMapping"><button class="button wide">Mulai Mental Mapping ${icon('ArrowRight')}</button></form>
       </section>
       ${nextSteps([
@@ -183,7 +183,7 @@ actions.quizNext = async () => {
   const result = summarize(q)
   if (!result.count) return notify('Semua jawaban kosong. Kamu bisa kembali atau keluar tanpa mengirim.')
   if (q.id) {
-    await api('finish', { id: q.id, urgent: result.urgency === 'high' })
+    await api('finish', { id: q.id })
     state.schedule.done = true
   }
   q.result = result

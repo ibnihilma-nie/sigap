@@ -2,6 +2,7 @@
 const { randomBytes, scrypt, createHash, timingSafeEqual } = require('node:crypto')
 const derive = require('node:util').promisify(scrypt)
 const { groups, scheduledGroups } = require('./mapping')
+const phase = require('./phase2')
 const code = (size = 8) => randomBytes(size).toString('hex').toUpperCase()
 const digest = (s) => createHash('sha256').update(s).digest('hex')
 const day = (offset = 0) => new Date(Date.now() + 7 * 3600000 + offset * 86400000).toISOString().slice(0, 10)
@@ -86,6 +87,7 @@ async function openStore(filename, adminPassword) {
   }
   const schoolColumns = all("PRAGMA table_info(schools)").map(x=>x.name)
   if (!schoolColumns.includes('npsn')) db.exec('ALTER TABLE schools ADD COLUMN npsn TEXT')
+  await phase.initialize(run)
   const store = makeStore({ get, all, run })
   await store.bootstrap(adminPassword)
   let pending = Promise.resolve()
@@ -144,23 +146,25 @@ function makeStore({ get, run, all }, identity, cleanup = []) {
       await createAccount('admin', 'Admin', adminPassword, 'admin', null)
     }
   }
-  function session(key) {
-    return get(
+  async function session(key) {
+    const user = await get(
       `SELECT u.id,u.name,u.role,u.school,u.skin,s.name AS "schoolName",s.plan
       FROM sessions x JOIN users u ON x.owner=u.id LEFT JOIN schools s ON u.school=s.id
       WHERE x.key=? AND x.expires>? AND u.active=1 AND (u.school IS NULL OR s.status='active')`,
       digest(key),
       Date.now()
     )
+    if(user && await phase.individualPremium({get},user)) user.plan='premium'
+    return user
   }
   async function findSchool(token, teacher = false) {
     const school = await get(
       teacher
-        ? "UPDATE schools SET invite=NULL WHERE status='active' AND invite=? RETURNING id"
-        : "SELECT id FROM schools WHERE status='active' AND member=?",
+        ? "UPDATE schools SET invite=NULL WHERE status='active' AND invite=? RETURNING id,name,city,npsn"
+        : "SELECT id,name,city,npsn FROM schools WHERE status='active' AND member=?",
       str(token, 32).toUpperCase()
     )
-    check(school, 'Kode sekolah atau undangan tidak berlaku.')
+    check(school && await phase.matchSchool({get},school), 'Kode sekolah atau undangan tidak berlaku atau referensi sekolah perlu diverifikasi ulang.')
     return school.id
   }
   async function auth(register, b) {
@@ -206,6 +210,7 @@ function makeStore({ get, run, all }, identity, cleanup = []) {
       hidden: JSON.parse((await get("SELECT value FROM settings WHERE key='hidden'"))?.value || '[]')
     }
     if (!u) return data
+    Object.assign(data, await phase.phaseSnapshot({all,get},u))
     const { role, school, id } = u
     if (role === 'admin') {
       data.schools = await all('SELECT * FROM schools ORDER BY id DESC')
@@ -224,7 +229,7 @@ function makeStore({ get, run, all }, identity, cleanup = []) {
       data.member = (await get('SELECT member FROM schools WHERE id=?', school)).member
       data.groups = groups.map((g) => ({ id: g.id, title: g.title, count: g.questions.length }))
       data.checks = await all(
-        'SELECT u.name,r.summary,r.shared AS date FROM reflections r JOIN users u ON r.owner=u.id WHERE r.school=? AND r.summary IS NOT NULL ORDER BY r.rowid DESC',
+        "SELECT u.name,r.summary,r.shared AS date FROM reflections r JOIN users u ON r.owner=u.id WHERE r.school=? AND r.summary IS NOT NULL AND r.summary NOT LIKE 'PRIORITAS KEAMANAN:%' ORDER BY r.rowid DESC",
         school
       )
     }
@@ -268,18 +273,19 @@ function makeStore({ get, run, all }, identity, cleanup = []) {
       )
     }
     const materials = await all(
-      `SELECT id,school,title,body,url,pdf IS NOT NULL AS "hasPdf",seminar,audience,hidden FROM materials
-      WHERE (?='admin' OR ((school IS NULL OR school=?) AND (hidden=0 OR (?='bk' AND school=?)))) ORDER BY rowid DESC`,
+      `SELECT m.id,m.school,m.title,m.body,m.url,m.pdf IS NOT NULL AS "hasPdf",m.seminar,m.audience,m.hidden,i.capacity,i.category,COALESCE(i.price,0) AS price FROM materials m LEFT JOIN seminar_inventory i ON i.material=m.id
+      WHERE (?='admin' OR ((m.school IS NULL OR m.school=?) AND (m.hidden=0 OR (?='bk' AND m.school=?)))) ORDER BY m.rowid DESC`,
       role,
       school,
       role,
       school
     )
     data.materials = materials.filter(m =>
-      !m.seminar || role === 'admin' || role === 'bk' || canAttend(u, m.audience)
+      !m.seminar || role === 'admin' || role === 'bk' || canAttend(u, m.audience) || (role==='keluarga' && Number(m.price)>0 && m.school===null)
     )
     const available = new Set(data.materials.filter(m => m.seminar && !m.hidden).map(m => m.id))
     data.events = (await all('SELECT material FROM enrollments WHERE owner=?', id)).map((e) => e.material).filter(key => available.has(key))
+    data.tickets=await all('SELECT material,ticket FROM seminar_tickets WHERE owner=?',id)
     return data
   }
   return { get, all, run, session, findSchool, auth, snapshot, bootstrap, postgres: !!identity }
