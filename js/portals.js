@@ -6,7 +6,7 @@ function casesTable(rows){
   if(!rows.length)return empty('Tidak ada laporan pada kategori ini.')
   return `<div class="cases">${rows.map(r=>`<button class="case" data-action="case" data-value="${r.id}">
     <span><b>#${r.id}</b><small>${esc(visibleName(r))}</small></span>
-    <span>${esc(r.type)}<small>${r.safety!==safety[0]?'<strong class="critical">Perlu cek keamanan</strong>':esc(r.place)}</small></span>
+    <span>${esc(r.type)}<small>${r.urgency==='high'||r.safety!==safety[0]?'<strong class="critical">Prioritas cek keamanan</strong>':esc(r.place)}</small></span>
     <span class="pill">${r.status}</span>${icon('ChevronRight',18)}</button>`).join('')}</div>`
 }
 function bkHome(){
@@ -18,7 +18,7 @@ function bkHome(){
 }
 function inbox(){
   if(state.selection)return caseDetail()
-  const results=state.reports.filter(r=>state.sort==='all'||r.status===state.sort||(state.sort==='urgent'&&r.safety!==safety[0]&&r.status!==statuses[3]))
+  const results=state.reports.filter(r=>state.sort==='all'||r.status===state.sort||(state.sort==='urgent'&&(r.urgency==='high'||r.safety!==safety[0])&&r.status!==statuses[3]))
   return `<div class="stack">${heading('Laporan Masuk','Buka laporan untuk meninjau dan mengatur tindak lanjut.')}
     <div class="row">${['all','urgent',...statuses].map((s,i)=>btn('sort',['Semua','Cek keamanan'][i]||s,'',state.sort===s?'chip active':'chip',s)).join('')}</div>
     <section class="panel">${casesTable(results)}</section>${privacyNote()}</div>`
@@ -30,7 +30,7 @@ const options=(items,chosen)=>items.map(v=>`<option ${v===chosen?'selected':''}>
 function caseDetail(){
   const r=state.reports.find(a=>a.id===state.selection)
   return `<div class="stack"><div class="spread">${heading('Laporan #'+r.id)}${btn('allCases','Daftar laporan','ChevronLeft','inline')}</div>
-  ${r.safety!==safety[0]?notice('Cek keamanan siswa lebih dulu. Jika ada bahaya, ikuti prosedur perlindungan sekolah. Tidak ada pemberitahuan otomatis ke pihak luar.','TriangleAlert','warn'):''}
+  ${r.urgency==='high'||r.safety!==safety[0]?notice('Cek keamanan siswa lebih dulu. Jika ada bahaya, ikuti prosedur perlindungan sekolah. Tidak ada pemberitahuan otomatis ke pihak luar.','TriangleAlert','warn'):''}
   <div class="halves"><div class="panel stack"><h2>Detail laporan</h2>${detailsList(r)}${timeline(r)}</div>
     <form data-form="review" class="panel stack"><h2>Tindak lanjut</h2>
     <label>Status laporan<select name="status">${options(statuses,r.status)}</select></label>
@@ -59,6 +59,7 @@ function familyHome(){
 function familyLessons(){
   return `<div class="narrow stack">${heading('Panduan Parenting','Kalimat sederhana untuk membuka percakapan.')}<div class="panel">${accordion(familyGuide)}</div>${link('konsultasi','Ajukan konsultasi','MessagesSquare')}</div>`
 }
+const seminarTopics=[['Pencegahan dan deteksi dini','Tanda perundungan, cara mencegah dan membangun sekolah aman'],['Komunikasi dan dukungan emosi','Mendengarkan anak, respons tanpa menyalahkan, dan membangun kepercayaan'],['Keamanan digital','Cyberbullying, privasi, bukti digital, dan batas penggunaan media sosial'],['Pemulihan dan tindak lanjut','Langkah setelah kejadian, pendampingan, dan pemulihan yang aman']]
 function seminars(){
   const student=state.role==='siswa'
   if(!student&&!premium())return `<div class="narrow stack">${seminarAccess()}${nextSteps([['parenting','Panduan orang tua','BookHeart'],['konsultasi','Konsultasi','MessagesSquare']])}</div>`
@@ -66,6 +67,7 @@ function seminars(){
   const subtitle=student?'Gratis untuk siswa di sekolah terhubung.':'Termasuk dalam paket Premium sekolah.'
   const items=modules.map((m,i)=>m.type==='Seminar'&&m.audience===state.role?moduleCard(m,i):'').join('')
   return `<div class="stack">${heading(title,subtitle)}
+    <section class="panel stack"><h2>Pilih materi sesuai kebutuhan</h2><div class="halves">${seminarTopics.map(([title,body])=>`<article class="choice"><strong>${esc(title)}</strong><p>${esc(body)}</p></article>`).join('')}</div><small>Topik adalah klasifikasi materi usulan; jadwal dan ketersediaan mengikuti seminar yang diterbitkan sekolah.</small></section>
     ${!state.user.school?joinForm():items?`<div class="thirds">${items}</div>`:empty('Belum ada seminar terjadwal.')}
     ${nextSteps(student?[['belajar','Ruang Belajar','BookOpen'],['sigi','SIGI Chat','MessagesSquare']]:[['parenting','Panduan orang tua','BookHeart'],['konsultasi','Konsultasi','MessagesSquare']])}</div>`
 }
@@ -74,9 +76,9 @@ function consultList(bk=false){
     ${bk?(a.confirmed?icon('CircleCheck'):btn('confirmConsult','Konfirmasi','','inline',a.id)):btn('cancelConsult','Batalkan','','inline',a.id)}</div>`).join('')||empty('Belum ada permintaan konsultasi.')
 }
 function consultation(){
-  if(!state.user.school)return joinForm()
+  if(!state.user.school)return `<div class="narrow stack">${heading('Konsultasi keluarga')}${notice('Untuk jalur individu, pilih pendampingan melalui orang tua atau psikolog mitra. Guru BK hanya menerima permintaan dari sekolah terhubung. Jika ada bahaya, gunakan Bantuan segera.','ShieldCheck')}${link('paket','Lihat layanan individu','Crown')}</div>`
   return `<div class="narrow stack">${heading('Konsultasi keluarga','Ajukan waktu untuk bertemu Guru BK.')}
-   <form class="panel stack" data-form="consult"><label>Topik<select name="topic">${options(['Dukungan untuk anak','Keamanan digital','Komunikasi dengan sekolah'])}</select></label>
+   <form class="panel stack" data-form="consult"><label>Topik<select name="topic">${options(['Dukungan untuk anak','Keamanan digital','Komunikasi dengan sekolah'])}</select></label><p class="meta">Konsultasi biasa dijadwalkan bersama Guru BK. Jika ada ancaman saat ini, segera cari bantuan; jangan menunggu jadwal.</p>
    <div class="halves"><label>Tanggal<input type="date" name="date" min="${today()}" required></label><label>Jam<select name="time">${options(['09:00','11:00','13:00'])}</select></label></div>
    <button class="button">Ajukan konsultasi</button></form>${consultList()}${nextSteps([['parenting','Baca panduan','BookHeart'],['sigi','SIGI Chat','MessagesSquare']])}${privacyNote()}</div>`
 }
