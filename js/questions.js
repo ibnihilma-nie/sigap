@@ -231,43 +231,88 @@ Saya sering menawarkan bantuan kepada orang lain, seperti orang tua, guru, atau 
 
 // Reuse the original wording, scales and support categories in all three entry points.
 // New section IDs keep old school schedules independent of this selection.
+// SIGAP 2026: 25 concise reflection prompts for SMP (grades VII-IX).
+// Product indicators, NOT a clinically validated diagnostic or risk prediction scale.
 function mentalMappingGroups() {
-  const bank = new Map(originalMappingGroups().flatMap(g => g.questions.map(q => [q.id, q])))
-  const pick = (group, ...numbers) => numbers.map(n => bank.get(group + '-' + n))
-  return [
-    {
-      id: 'v2-self',
-      title: 'Pengalamanmu di sekolah',
-      questions: pick('long', 2, 3, 4, 5, 6, 7, 8, 9, 10, 11)
-    },
-    {
-      id: 'v2-witness',
-      title: 'Saat menjadi saksi',
-      questions: [
-        ...pick('long', 12, 16, 17, 18, 19, 20, 21),
-        ...pick('short', 15),
-        ...pick('skills', 5, 6)
-      ]
-    },
-    {
-      id: 'v2-actions',
-      title: 'Sikapmu terhadap teman',
-      questions: pick('long', 23, 24, 25, 26, 27, 28, 29, 30, 31, 32)
-    },
-    {
-      id: 'v2-support',
-      title: 'Keterampilan dan dukungan',
-      questions: pick('skills', 1, 3, 7, 8, 9, 10, 11, 12, 13, 14)
-    },
-    {
-      id: 'v2-wellbeing',
-      title: 'Perasaan dan kebiasaan',
-      questions: pick('wellbeing', 1, 2, 3, 4, 6, 12, 13, 16, 17, 23)
-    }
+  const frequency = ['Tidak pernah', 'Sekali', 'Beberapa kali', 'Sering', 'Hampir setiap hari']
+  const support = ['Tidak pernah', 'Jarang', 'Kadang-kadang', 'Sering', 'Selalu']
+  const specs = [
+    ['v3-experience','Pengalaman yang kualami','Pengalaman perundungan',false,[
+      'Dalam 30 hari terakhir, aku diejek atau dipanggil dengan julukan yang menyakitkan meski aku tidak suka.',
+      'Aku sengaja dijauhi, dikucilkan, atau tidak diajak bergabung oleh teman.',
+      'Aku didorong, dipukul, ditendang, atau disakiti secara fisik oleh orang lain di sekolah.',
+      'Aku menerima pesan, komentar, foto, atau unggahan yang merendahkan atau mempermalukanku.',
+      'Ada yang mengancam atau memaksaku melakukan sesuatu yang tidak kuinginkan.',
+      'Aku menerima komentar atau perlakuan bernuansa seksual yang membuatku tidak nyaman.',
+      'Perlakuan menyakitkan dari orang yang sama terus terjadi meski aku ingin itu berhenti.'
+    ]],
+    ['v3-witness','Ketika melihat teman','Pengalaman sebagai saksi',false,[
+      'Aku melihat teman diejek atau dipermalukan berulang kali.',
+      'Aku melihat teman sengaja dikucilkan dari pertemanan atau kegiatan.',
+      'Aku melihat teman diancam atau disakiti secara fisik.',
+      'Aku melihat teman dihina atau dipermalukan melalui grup chat atau media sosial.'
+    ]],
+    ['v3-actions','Sikapku kepada teman','Refleksi perilaku',false,[
+      'Aku memanggil teman dengan julukan yang membuatnya tidak nyaman.',
+      'Aku ikut mengucilkan atau mengajak orang lain menjauhi teman.',
+      'Aku pernah mengancam atau menyakiti teman secara fisik.',
+      'Aku pernah ikut menyebarkan ejekan, rumor, atau unggahan yang mempermalukan teman.'
+    ]],
+    ['v3-support','Dukungan dan keberanian','Dukungan yang tersedia',true,[
+      'Aku memiliki setidaknya satu orang dewasa yang aman untuk diajak bercerita.',
+      'Aku percaya orang dewasa akan mendengarkanku tanpa langsung menyalahkan.',
+      'Aku tahu kepada siapa aku bisa meminta bantuan jika terjadi perundungan.',
+      'Aku punya teman yang mau mendukungku saat ada masalah.',
+      'Aku bisa mengatakan bahwa suatu candaan atau perlakuan membuatku tidak nyaman.'
+    ]],
+    ['v3-impact','Perasaan dan keamanan','Dampak pada keseharian',false,[
+      'Aku merasa takut atau khawatir ketika harus pergi ke sekolah.',
+      'Aku sulit berkonsentrasi belajar karena perlakuan yang tidak menyenangkan.',
+      'Aku sulit tidur atau terus memikirkan kejadian tidak nyaman di sekolah.',
+      'Aku pernah ingin menghindari kelas atau sekolah karena takut diperlakukan buruk.',
+      'Saat ini aku merasa tidak aman di sekolah atau dalam perjalanan sekolah.'
+    ]]
   ]
+  return specs.map(([id,title,indicator,reverse,lines])=>({
+    id,title,indicator,
+    questions:lines.map((text,i)=>({
+      id:id+'-'+(i+1),text,section:title,
+      category:id==='v3-experience'?'self':id==='v3-witness'?'witness':id==='v3-actions'?'reflect':null,
+      indicator,reverse,kind:'scale',options:reverse?support:frequency
+    }))
+  }))
+}
+function assessMapping(answers,groups) {
+  const indicators = []
+  const subjects = new Set()
+  let count=0
+  for(const group of groups){
+    let score=0, answered=0
+    for(const item of group.questions){
+      const a=answers[item.id]
+      if(!a || !Number.isInteger(a.value) || a.value<0 || a.value>4)continue
+      count++;answered++
+      score += item.reverse?4-a.value:a.value
+      if(item.category && !item.reverse && a.value>0)subjects.add(item.category)
+    }
+    indicators.push({title:group.indicator||group.title,score:answered?Math.round(score/(answered*4)*100):null,answered,total:group.questions.length})
+  }
+  const value=id=>answers[id]?.value
+  const immediate=(value('v3-impact-5')??0)>=2
+  const severe=(value('v3-experience-3')??0)>=3 || (value('v3-experience-5')??0)>=3
+  const sexual=(value('v3-experience-6')??0)>=1
+  const repeated=groups.some(g=>g.questions.some(q=>q.category==='self' && (value(q.id)??0)>=2))
+  const difficult=groups.some(g=>g.id==='v3-impact'&&g.questions.some(q=>(value(q.id)??0)>=2))
+  const urgency=immediate||severe||sexual?'high':repeated||difficult?'medium':count<8?'unknown':'low'
+  const labels={high:'Prioritas cek keamanan',medium:'Perlu pendampingan',low:'Pemantauan dan edukasi',unknown:'Belum cukup informasi'}
+  return {
+    count,subjects:[...subjects],indicators,urgency,
+    summary:'Refleksi singkat: '+labels[urgency]+'. '+(subjects.size?'Topik yang ingin kubahas: '+[...subjects].map(k=>({self:'pengalaman yang kualami',witness:'kejadian yang kusaksikan',reflect:'sikapku terhadap teman'}[k])).join(', ')+'.':'Aku ingin membahas perasaan dan dukungan yang tersedia.')
+  }
 }
 
 if (typeof module !== 'undefined') {
   module.exports = mentalMappingGroups
   module.exports.original = originalMappingGroups
+  module.exports.assess = assessMapping
 }
