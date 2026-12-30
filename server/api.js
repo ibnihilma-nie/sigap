@@ -66,13 +66,14 @@ async function api(store, op, b, u) {
     const email = str(b.email, 160).toLowerCase()
     check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), 'Email sekolah tidak valid.')
     await run(
-      'INSERT INTO schools(name,city,email,contact,listed,requested) VALUES(?,?,?,?,?,?)',
+      'INSERT INTO schools(name,city,email,contact,listed,requested,npsn) VALUES(?,?,?,?,?,?,?)',
       str(b.name, 100),
       str(b.city, 80),
       email,
       str(b.contact, 80),
       Number(b.listed === true),
-      oneOf(b.plan, ['free', 'premium'])
+      oneOf(b.plan, ['free', 'premium']),
+      (()=>{const v=str(b.npsn||'',16,0);check(!v||/^[A-Za-z0-9]{6,12}$/.test(v),'Periksa format NPSN.');return v})()
     )
     return {}
   }
