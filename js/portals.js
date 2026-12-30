@@ -95,7 +95,7 @@ function schoolRow(s){
   const live=s.status==='active'
   const status=live?(s.plan==='premium'?'Premium':'Gratis'):s.status==='pending'?'Menunggu verifikasi':'Nonaktif'
   return `<article class="panel stack"><div class="spread"><h2>${esc(s.name)}</h2><span class="pill">${status}</span></div>
-  <div>${esc(s.city)} · ${esc(s.contact)} · ${esc(s.email)}<br><small>Pengajuan ${s.requested==='premium'?'Premium':'Gratis'} · ${s.listed?'Boleh ditampilkan':'Tidak dipublikasikan'}</small></div>
+  <div>${esc(s.city)} · NPSN: ${esc(s.npsn||'Belum dicatat')} · ${esc(s.contact)} · ${esc(s.email)}<br><small>Pengajuan ${s.requested==='premium'?'Premium':'Gratis'} · ${s.listed?'Boleh ditampilkan':'Tidak dipublikasikan'}</small></div>
   ${live?notice('Kode anggota <b class="token">'+esc(s.member)+'</b><br>Undangan sekali pakai Guru BK <b class="token">'+esc(s.invite||'Sudah dipakai')+'</b>','KeyRound'):''}
   ${live&&s.plan==='free'&&s.requested==='premium'?notice('Guru BK mengajukan peningkatan ke Premium. Hubungi penanggung jawab sekolah.','Crown'):''}
   <div class="row">${[['free','Aktifkan Gratis'],['premium','Aktifkan Premium'],['invite','Undangan BK baru'],['disable',live?'Nonaktifkan':'Tolak pengajuan']]
