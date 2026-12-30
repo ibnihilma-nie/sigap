@@ -202,10 +202,10 @@ async function api(store, op, b, u) {
         )
       }
       else {
-        access(r.completed && !r.summary && b.consent === true)
+        access(r.completed && b.consent === true && (!r.summary || r.summary.startsWith('PRIORITAS KEAMANAN:')))
         await run(
           'UPDATE reflections SET summary=?,shared=? WHERE schedule=? AND owner=?',
-          str(b.summary, 400),
+          str((r.summary ? r.summary + ' ' : '') + b.summary, 400),
           dateLabel(day()),
           s.id,
           id
