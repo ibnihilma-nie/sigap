@@ -397,13 +397,14 @@ async function api(store, op, b, u) {
     }
     case 'consult':
       access(role === 'keluarga' && school)
+      check(!b.urgency || ['low','medium'].includes(b.urgency), 'Dalam kondisi bahaya, cari bantuan segera, bukan jadwal konsultasi biasa.')
       check(date(b.date) >= day(), 'Periksa tanggal konsultasi.')
       await run(
         'INSERT INTO consultations(id,school,owner,topic,date,time) VALUES(?,?,?,?,?,?)',
         code(),
         school,
         id,
-        str(b.topic, 100),
+        str((b.urgency === 'medium' ? '[Perlu prioritas] ' : '') + b.topic, 100),
         b.date,
         clock(b.time)
       )
