@@ -191,8 +191,15 @@ async function api(store, op, b, u) {
         return { id: s.id, groups: scheduledGroups(s.groupsJson) }
       }
       access(r && s.id === b.id)
-      if (op === 'finish')
+      if (op === 'finish') {
         await run('UPDATE reflections SET completed=1 WHERE schedule=? AND owner=?', s.id, id)
+        // Urgent safety flag only: do not transfer question-level answers or arbitrary client summary.
+        if (b.urgent === true) await run(
+          'UPDATE reflections SET summary=?,shared=? WHERE schedule=? AND owner=? AND summary IS NULL',
+          'PRIORITAS KEAMANAN: segera cek kondisi siswa secara privat. Ringkasan rinci tidak otomatis dibagikan.',
+          dateLabel(day()),s.id,id
+        )
+      }
       else {
         access(r.completed && !r.summary && b.consent === true)
         await run(
@@ -338,6 +345,7 @@ async function api(store, op, b, u) {
       const data = {
         role: oneOf(b.role, ['Aku mengalaminya', 'Aku menyaksikannya', 'Aku terlibat dan ingin memperbaiki']),
         type: oneOf(b.type, ['Verbal', 'Fisik', 'Sosial', 'Digital', 'Lainnya / belum yakin']),
+        actor: oneOf(b.actor || 'Belum tahu / tidak ingin menjawab', ['Teman sekelas','Kakak kelas','Adik kelas','Teman di luar sekolah','Orang dewasa di sekolah','Orang lain','Belum tahu / tidak ingin menjawab']),
         story: str(b.story, 1500),
         place: str(b.place, 100),
         day: b.day ? date(b.day) : '',
@@ -345,6 +353,7 @@ async function api(store, op, b, u) {
         anon: b.anon !== false,
         file: bytes ? 'Lampiran ' + mime.split('/')[1].toUpperCase() : '',
         status: statuses[0],
+        urgency: b.safety === 'Aku merasa terancam' ? 'high' : b.safety === 'Aku tidak yakin' || b.type === 'Fisik' ? 'medium' : 'low',
         log: [{ status: statuses[0], date: dateLabel(day()), note: 'Laporan masuk ke dasbor Guru BK.' }]
       }
       check(data.day <= day())
