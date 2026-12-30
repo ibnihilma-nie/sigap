@@ -68,6 +68,7 @@ function seminars(){
   const items=modules.map((m,i)=>m.type==='Seminar'&&m.audience===state.role?moduleCard(m,i):'').join('')
   return `<div class="stack">${heading(title,subtitle)}
     <section class="panel stack"><h2>Pilih materi sesuai kebutuhan</h2><div class="halves">${seminarTopics.map(([title,body])=>`<article class="choice"><strong>${esc(title)}</strong><p>${esc(body)}</p></article>`).join('')}</div><small>Topik adalah klasifikasi materi usulan; jadwal dan ketersediaan mengikuti seminar yang diterbitkan sekolah.</small></section>
+    ${preview&&!student?btn('qrPreview','Coba QRIS seminar (dummy)','CreditCard','button soft','seminar'):''}
     ${items?`<div class="thirds">${items}</div>`:empty('Belum ada seminar terjadwal.')}
     ${nextSteps(student?[['belajar','Ruang Belajar','BookOpen'],['sigi','SIGI Chat','MessagesSquare']]:[['parenting','Panduan orang tua','BookHeart'],['konsultasi','Konsultasi','MessagesSquare']])}</div>`
 }
@@ -135,6 +136,7 @@ function profile(){
   return `<div class="narrow stack">${heading(state.role==='admin'?'Pengaturan':'Profil')}
     <article class="panel stack"><div class="identity profile-id">${avatar}<div><b>${esc(state.user.name)}</b><small>${role} · ${esc(state.user.schoolName||'SIGAP')}</small></div></div>
     ${link('paket',premium()?'Premium aktif':'Lihat manfaat Premium','Crown','choice')}
+    ${preview&&state.role==='keluarga'?btn('qrPreview','Coba pembayaran Premium (dummy)','CreditCard','choice','chat'):''}
     ${btn('privacy','Privasi','LockKeyhole','choice')}${btn('reset','Keluar','LogOut','choice')}</article>
     ${!preview&&['siswa','keluarga'].includes(state.role)?guardianPanel():''}
     ${!state.user.school&&state.role!=='admin'?joinForm():''}</div>`
@@ -168,3 +170,19 @@ actions.payQr=async id=>{const r=await save('qris-checkout',{id});dialog('Status
 actions.paidSeminarForm=()=>dialog('Publikasikan seminar orang tua',`<form class="stack" data-form="paidSeminar"><label>Judul<input name="title" required maxlength="120"></label><label>Topik<input name="category" required maxlength="80"></label><label>Tanggal<input type="date" name="date" required min="${today()}"></label><label>Kapasitas<input type="number" name="capacity" min="1" max="10000" required></label><label>Waktu, lokasi, penyelenggara dan informasi kegiatan<textarea name="body" maxlength="1800" required></textarea></label><p>Harga mengikuti konfigurasi server. Publikasikan hanya kegiatan yang benar-benar tersedia.</p><button class="button">Terbitkan</button></form>`)
 forms.paidSeminar=d=>save('paid-seminar-create',Object.fromEntries(d),'Seminar diterbitkan.')
 actions.reservePaid=async id=>{const o=await save('seminar-order',{id});dialog('Reservasi kursi',`<p>Kursi ditahan sementara. Total Rp${o.amount.toLocaleString('id-ID')}. Tiket hanya terbit setelah pembayaran terverifikasi.</p>${btn('payQr','Buka QRIS','CreditCard','button',o.id)}`)}
+
+// Decorative QR placeholder only: cannot be scanned, does not encode a payment payload,
+// and never calls a checkout endpoint or grants a ticket or entitlement.
+actions.qrPreview=kind=>{
+  if(!preview||state.role!=='keluarga')return
+  const seminar=kind==='seminar'
+  const cells=Array.from({length:169},(_,i)=>{
+    const x=i%13,y=Math.floor(i/13)
+    return `<span class="${(x*7+y*11+x*y*3)%9<4?'on':''}"></span>`
+  }).join('')
+  dialog('Pratinjau QRIS',`<div class="stack"><span class="pill">DEMO · Bukan alat pembayaran</span>
+    <p>${seminar?'Seminar orang tua':'SIGI Chat Premium / bulan'} · Rp${seminar?'25.000':'20.000'}</p>
+    <div class="qr-placeholder" role="img" aria-label="Ilustrasi QR dummy, tidak dapat dipindai"><div class="qr-placeholder-grid" aria-hidden="true">${cells}</div><strong>DEMO</strong></div>
+    <p>QR dummy tidak dapat dipindai. Tidak ada transaksi, aktivasi Premium, atau tiket yang diterbitkan.</p>
+    ${btn('close','Tutup','','button soft')}</div>`)
+}

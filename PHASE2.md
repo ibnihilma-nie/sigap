@@ -49,3 +49,9 @@ Test fixtures use in-memory SQLite/PGlite, synthetic identities/reference record
     git diff --check
 
 Release gate: production credentials, official full reference coverage, verified payment staging, consent and safeguarding SOP, secure retention/deletion and privacy assessment, accessibility checks in real browsers, expert review, psychologist scheduling and complete paid-product entitlements. These outstanding items remain open in #12. Do not merge this draft solely on passing unit tests.
+
+## Follow-up: Mental Mapping v4 and QR dummy
+
+The new 25 user-supplied SMP/MTs questions are organized as 9 Locus of Control, 8 Mental Well-being Scale, and 8 adapted Depression Anxiety Stress Scales. Each section retains the requested response scale. The result is a descriptive count of selected responses, not a diagnosis, clinical score, risk category or bullying-role inference. Older school schedules retain their original IDs and questions. Expert review remains required.
+
+QR dummy is a non-scannable, explicitly labelled placeholder available only in the local parent demo on Profile/Seminar; no server requests, payment creation, premium grant or ticket issuance. The actual payment gateway remains disabled by default.
