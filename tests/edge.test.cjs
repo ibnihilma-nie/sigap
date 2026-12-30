@@ -58,12 +58,16 @@ test('Only the application role can access private tables and it cannot change t
     .filter((f) => f.endsWith('.sql'))
     .sort())
     await pg.exec(fs.readFileSync(path.join(dir, name), 'utf8'))
+  await pg.exec(fs.readFileSync(path.join(__dirname,'../server/phase2-schema.sql'),'utf8'))
   for (const role of ['authenticated', 'anon', 'service_role']) {
     await pg.exec('SET ROLE ' + role)
     await assert.rejects(pg.query('SELECT * FROM sigap.users'), /permission denied/)
+    await assert.rejects(pg.query('SELECT * FROM sigap.guardian_links'), /permission denied/)
+    await assert.rejects(pg.query('SELECT * FROM sigap.entitlements'), /permission denied/)
     await pg.exec('RESET ROLE')
   }
   await pg.exec('SET ROLE sigap_app; SET search_path=pg_catalog,sigap')
+  assert.equal((await pg.query('SELECT * FROM guardian_links')).rows.length,0)
   await pg.query("INSERT INTO settings(key,value) VALUES('demo','[]')")
   assert.equal((await pg.query('SELECT * FROM settings')).rows.length, 2)
   await assert.rejects(pg.query('ALTER TABLE sigap.users ADD secret text'), /owner/)

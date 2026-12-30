@@ -55,7 +55,7 @@ async function refresh(initial = false) {
     modules.push({
       ...m,
       type,
-      meta: m.seminar ? (m.audience === 'siswa' ? 'Siswa · Gratis' : 'Orang tua · Premium') + ' · ' + dateText(m.seminar) : m.school ? 'Materi sekolah' : 'SIGAP',
+      meta: m.seminar ? (m.price>0?'Orang tua · Rp'+Number(m.price).toLocaleString('id-ID'):m.audience === 'siswa' ? 'Siswa · Gratis' : 'Orang tua · Premium') + ' · ' + dateText(m.seminar) : m.school ? 'Materi sekolah' : 'SIGAP',
       symbol: m.seminar ? 'CalendarDays' : type === 'Video' ? 'CirclePlay' : 'BookOpen',
       body: [m.body || m.title],
       source: 'Tonton di YouTube'

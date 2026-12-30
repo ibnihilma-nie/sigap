@@ -39,12 +39,13 @@ const startNode=()=>state.role==='keluarga'?'family':'start'
 // Rule-based routing; uncertain text asks a question rather than inventing facts.
 function interpret(message){
   const t=message.toLowerCase().trim().replace(/\s+/g,' ')
-  const urgent=/(sedang (dipukul|diancam|diserang)|dikejar sekarang|ada senjata|ingin (bunuh diri|mati)|mau (bunuh diri|mati)|melukai diri|menyakiti diri|tidak aman sekarang|gak aman sekarang|nggak aman sekarang|darurat|tolong sekarang)/.test(t)
+  const urgent=/(sedang (dipukul|diancam|diserang)|dikejar sekarang|ada senjata|ingin (bunuh diri|mati)|mau (bunuh diri|mati)|melukai diri|menyakiti diri|tidak aman sekarang|gak aman sekarang|nggak aman sekarang|darurat|tolong sekarang|^tolong[!. ]*$|(?:aku|saya|anak saya) (?:diancam|terancam|(?:tidak|nggak|gak|ga|belum) (?:merasa )?aman))/.test(t)
   if(urgent)return 'danger'
   if(state.role==='keluarga'){
     if(/(anak|putra|putri).*(mengejek|menyakiti|memukul|merundung|membully)|(anak saya pelaku)/.test(t))return 'familyAct'
     if(/aman\?|bahaya\?|terancam\?/.test(t))return 'clarify'
-    return 'familyCare'
+    if(/anak|putra|putri|bully|perundungan/.test(t))return 'familyCare'
+    return 'clarify'
   }
   if(flows[state.step][1]===safeOptions||state.step==='danger'){
     if(/^(tidak|enggak|gak|ga|nggak|belum|ragu)|kurang yakin|tidak yakin/.test(t))return 'danger'
@@ -144,7 +145,7 @@ async function reply(next,text){
   if(next==='lapor')return actions.reportAs(state.path)
   if(!state.user&&next==='belajar')return go('edukasi')
   if(!Object.hasOwn(flows,next)&&next!=='safe')return go(next)
-  if(state.saving)return notify('Tunggu sebentar, pesan sedang disimpan.')
+  if(state.saving&&next!=='danger')return notify('Tunggu sebentar, pesan sedang disimpan.')
   if(['self','witness','reflect','story'].includes(next)){state.path=next;state.safe=false}
   if(['start','family','learn'].includes(next)){state.path=null;state.safe=false}
   if(next==='danger')state.safe=false
@@ -156,7 +157,7 @@ async function reply(next,text){
   state.chats.push([text,hour(),true],[flows[next][0],hour(),false])
   state.chats=state.chats.slice(-100)
   paintChat(true)
-  if(!state.user)return
+  if(!state.user||next==='danger')return
   state.saving=true
   try{await persistChat()}
   catch(e){state.unsaved=true;paintChat();throw e}
@@ -203,7 +204,7 @@ actions.retryChat=async()=>{await persistChat();state.unsaved=false;paintChat()}
 forms.chat=(data,form)=>{
   const text=data.get('text').trim()
   if(!text)return
-  if(state.saving)return notify('Pesan sebelumnya sedang disimpan. Kirim lagi sebentar lagi.')
+  if(state.saving&&interpret(text)!=='danger')return notify('Pesan sebelumnya sedang disimpan. Kirim lagi sebentar lagi.')
   form.reset()
   qs('[name="text"]').focus()
   return reply(interpret(text),text)
