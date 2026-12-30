@@ -5,6 +5,8 @@ const positions=['Aku mengalaminya','Aku menyaksikannya','Aku terlibat dan ingin
 const safety=['Aku aman sekarang','Aku tidak yakin','Aku merasa terancam']
 const privacy=['Sembunyikan nama di dasbor BK','Tampilkan nama akun ke Guru BK']
 const steps=['Peran','Bentuk','Cerita','Kejadian','Keamanan','Privasi','Periksa']
+const actors=['Teman sekelas','Kakak kelas','Adik kelas','Teman di luar sekolah','Orang dewasa di sekolah','Orang lain','Belum tahu / tidak ingin menjawab']
+const urgencyOfReport=r=>r.safety===safety[2]?'high':r.safety===safety[1]||r.type==='Fisik'&&r.role===positions[0]?'medium':'low'
 const ownReports=()=>state.reports.filter(r=>r.own)
 const visibleName=r=>r.anon?'Tanpa nama':r.name
 function choices(name,values,current){
@@ -14,7 +16,9 @@ const urgentNotice=()=>notice('Jika kamu terancam, cari orang dewasa tepercaya d
 function reportFields(d){
   switch(d.index){
     case 0:return `<h2>Apa peranmu dalam kejadian ini?</h2>${choices('role',positions,d.role)}`
-    case 1:return `<h2>Apa yang terjadi?</h2><p>Pilih bentuk yang paling mendekati.</p>${choices('type',types,d.type)}`
+    case 1:return `<h2>Apa yang terjadi?</h2><p>Pilih bentuk yang paling mendekati.</p>${choices('type',types,d.type)}
+    <h3>Siapa yang melakukan perundungan atau tindakan itu?</h3><p>Pilih berdasarkan hubungan, bukan nama asli. Kamu boleh memilih "belum tahu".</p>
+    ${choices('actor',actors,d.actor)}`
     case 2:return `<h2>Ceritakan dengan bahasamu sendiri</h2><p>Hindari nama, nomor telepon, alamat, dan identitas siapa pun.</p><label>Cerita singkat<textarea rows="5" name="story" maxlength="1500" required placeholder="Saat istirahat, teman sekelasku…">${esc(d.story)}</textarea></label>`
     case 3:return `<h2>Kapan dan di mana kejadiannya?</h2>
       <label>Tanggal kejadian (opsional)<input type="date" name="day" max="${today()}" value="${esc(d.day)}"></label>
@@ -25,12 +29,12 @@ function reportFields(d){
     case 4:return `<h2>Apakah kamu aman sekarang?</h2>${choices('safety',safety,d.safety)}<div id="urgent" ${!d.safety||d.safety===safety[0]?'hidden':''}>${urgentNotice()}</div>`
     case 5:return `<h2>Bagaimana namamu ditampilkan?</h2>${choices('visibility',privacy,d.visibility)}
     <p>Pilihan ini hanya memengaruhi nama di layar Guru BK. Cerita dan isi lampiran tetap terlihat. Jangan cantumkan identitas asli.</p>`
-    case 6:return `<h2>Periksa laporanmu</h2>${detailsList(d)}${d.safety!==safety[0]?urgentNotice():''}
+    case 6:return `<h2>Periksa laporanmu</h2><p>Urgensi ini membantu Guru BK menentukan prioritas, bukan memastikan seseorang sebagai pelaku atau menilai tingkat bahaya secara otomatis.</p>${detailsList(d)}${d.safety!==safety[0]?urgentNotice():''}
     <label class="choice"><input type="checkbox" name="agree" required>${preview?'Aku mengerti laporan uji ini hanya muncul di tab ini.':'Aku menyetujui pengiriman laporan ini ke Guru BK di '+esc(state.user.schoolName)+'.'}</label>`
   }
 }
 function detailsList(r){
-  return `<dl>${[['Peran',r.role],['Bentuk',r.type],['Cerita',r.story],['Tanggal',r.day?dateText(r.day):'Tidak disebutkan'],['Tempat',r.place],['Lampiran',r.file||'Tidak ada'],['Keamanan',r.safety],['Identitas',r.visibility||visibleName(r)]].map(([k,v])=>`<div><dt>${k}</dt><dd class="user-text">${esc(v)}</dd></div>`).join('')}</dl>${r.file&&r.id?`<a class="inline" href="/api/evidence/${r.id}" download>Unduh lampiran ${icon('Download')}</a>`:''}`
+  return `<dl>${[['Peran',r.role],['Bentuk',r.type],['Pihak terlibat',r.actor||'Tidak disebutkan'],['Urgensi awal',({high:'Prioritas segera',medium:'Perlu dicek',low:'Pemantauan'})[urgencyOfReport(r)]],['Cerita',r.story],['Tanggal',r.day?dateText(r.day):'Tidak disebutkan'],['Tempat',r.place],['Lampiran',r.file||'Tidak ada'],['Keamanan',r.safety],['Identitas',r.visibility||visibleName(r)]].map(([k,v])=>`<div><dt>${k}</dt><dd class="user-text">${esc(v)}</dd></div>`).join('')}</dl>${r.file&&r.id?`<a class="inline" href="/api/evidence/${r.id}" download>Unduh lampiran ${icon('Download')}</a>`:''}`
 }
 actions.reportAs=path=>{
   if(state.draft?.index>0) {
@@ -55,7 +59,7 @@ function newReport(){
 }
 function collectDraft(data){
   const d=state.draft
-  for(const key of ['role','type','story','day','place','safety','visibility']){
+  for(const key of ['role','type','actor','story','day','place','safety','visibility']){
     if(data.has(key))d[key]=data.get(key).trim()
   }
   const file=data.get('evidence')
