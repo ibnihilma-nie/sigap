@@ -78,11 +78,17 @@ function consultList(bk=false){
 function consultation(){
   if(!state.user.school)return `<div class="narrow stack">${heading('Konsultasi keluarga')}${notice('Untuk jalur individu, pilih pendampingan melalui orang tua atau psikolog mitra. Guru BK hanya menerima permintaan dari sekolah terhubung. Jika ada bahaya, gunakan Bantuan segera.','ShieldCheck')}${link('paket','Lihat layanan individu','Crown')}</div>`
   return `<div class="narrow stack">${heading('Konsultasi keluarga','Ajukan waktu untuk bertemu Guru BK.')}
-   <form class="panel stack" data-form="consult"><label>Topik<select name="topic">${options(['Dukungan untuk anak','Keamanan digital','Komunikasi dengan sekolah'])}</select></label><p class="meta">Konsultasi biasa dijadwalkan bersama Guru BK. Jika ada ancaman saat ini, segera cari bantuan; jangan menunggu jadwal.</p>
+   <form class="panel stack" data-form="consult"><label>Tingkat kebutuhan bantuan<select name="urgency" required><option value="low">Rendah — ingin belajar atau konsultasi pencegahan</option><option value="medium">Sedang — kejadian berulang atau mulai mengganggu aktivitas</option><option value="high">Tinggi — ada ancaman atau tidak aman saat ini</option></select></label><label>Topik<select name="topic">${options(['Dukungan untuk anak','Keamanan digital','Komunikasi dengan sekolah'])}</select></label><p class="meta">Konsultasi biasa dijadwalkan bersama Guru BK. Jika ada ancaman saat ini, segera cari bantuan; jangan menunggu jadwal.</p>
    <div class="halves"><label>Tanggal<input type="date" name="date" min="${today()}" required></label><label>Jam<select name="time">${options(['09:00','11:00','13:00'])}</select></label></div>
    <button class="button">Ajukan konsultasi</button></form>${consultList()}${nextSteps([['parenting','Baca panduan','BookHeart'],['sigi','SIGI Chat','MessagesSquare']])}${privacyNote()}</div>`
 }
-forms.consult=d=>save('consult',Object.fromEntries(d),'Permintaan konsultasi tersimpan.')
+forms.consult=d=>{
+  if(d.get('urgency')==='high'){
+    actions.help()
+    return
+  }
+  return save('consult',Object.fromEntries(d),'Permintaan konsultasi tercatat. Guru BK akan meninjau kebutuhan bantuan dan mengonfirmasi jadwal.')
+}
 actions.confirmConsult=id=>save('confirm',{id},'Waktu konsultasi dikonfirmasi.')
 actions.cancelConsult=id=>save('cancel',{id},'Permintaan dibatalkan.')
 function adminHome(){
