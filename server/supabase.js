@@ -126,6 +126,8 @@ async function openPostgres(pool, identity, adminPassword) {
       "SELECT 1 FROM information_schema.columns WHERE table_schema='sigap' AND table_name='materials' AND column_name='audience'"
     )
     if (!upgraded) await client.query(migration('20261228044543_seminar_audience.sql'))
+    const hasNpsn = await store.get("SELECT 1 FROM information_schema.columns WHERE table_schema='sigap' AND table_name='schools' AND column_name='npsn'")
+    if (!hasNpsn) await client.query('ALTER TABLE sigap.schools ADD COLUMN npsn text')
     const version = await store.get("SELECT value FROM sigap.settings WHERE key='schema_version'")
     check(version?.value === '1', 'Skema basis data SIGAP belum sesuai.', 503)
     await store.bootstrap(adminPassword)
