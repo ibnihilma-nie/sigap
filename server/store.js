@@ -84,6 +84,8 @@ async function openStore(filename, adminPassword) {
     db.exec(`ALTER TABLE materials ADD COLUMN audience TEXT CHECK (audience IN ('siswa','keluarga'));
       UPDATE materials SET audience='keluarga' WHERE seminar IS NOT NULL;`)
   }
+  const schoolColumns = all("PRAGMA table_info(schools)").map(x=>x.name)
+  if (!schoolColumns.includes('npsn')) db.exec('ALTER TABLE schools ADD COLUMN npsn TEXT')
   const store = makeStore({ get, all, run })
   await store.bootstrap(adminPassword)
   let pending = Promise.resolve()
