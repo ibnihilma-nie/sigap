@@ -126,20 +126,27 @@ function login(register=false){
       ${btn('help','Butuh bantuan segera?','Phone','inline')}
     </form></main></div>`
 }
+// Usulan harga dari Panduan SIGAP; belum ada checkout/payment gateway aktif.
+const sigapPrices={
+  school:[['Hingga 150 siswa',4500000],['151–300 siswa',7500000],['301–600 siswa',12000000]],
+  individual:[['Mental Mapping (1 kali)',35000],['SIGI Chat Premium / bulan',20000],['Seminar orang tua / tiket',25000],['Pendampingan psikolog / sesi',200000],['Paket individu / semester',149000]]
+}
+const rupiah=n=>'Rp'+n.toLocaleString('id-ID')
 function plans(){
-  const benefits=items=>`<ul>${items.map(t=>`<li>${icon('CircleCheck',19)}${t}</li>`).join('')}</ul>`
-  return `<section id="paket" class="wrap space pricing"><div class="eyebrow">Pilihan akses</div><h2>Satu sekolah, satu paket.</h2>
-    <div class="halves"><article class="panel stack"><span class="pill">${icon('Heart')} Gratis</span><h3>Mulai tanpa biaya</h3>
-    ${benefits(['Berani Lapor dan pendampingan BK di sekolah terhubung','Mental Mapping bisa langsung dikerjakan','Seminar siswa gratis','E-modul, video, dan konsultasi keluarga','Satu percakapan aktif dengan Sigi, hingga 100 pesan','Tampilan Sigi otomatis atau klasik'])}
-    ${!state.user||state.role==='siswa'?link('kuesioner','Buka Mental Mapping','ClipboardCheck','inline'):''}
-    ${state.user?link(state.role,'Buka dasbor'):link('daftar','Daftar gratis','','button outline')}
-    ${btn('apply','Daftar sekolah gratis','School','inline','free')}</article>
-    <article class="panel stack premium"><span class="pill">${icon('Crown')} Premium · Berbayar</span><h3>Lanjutkan cerita kapan saja</h3>
-    ${benefits(['Semua manfaat Gratis','Seminar orang tua','Buka dan lanjutkan hingga 20 percakapan terakhir per akun','Hingga 100 pesan terbaru per percakapan','Tiga pilihan tambahan untuk tampilan Sigi','Akses Premium untuk seluruh akun yang terhubung ke sekolah'])}
-    ${premiumLink()}
-    ${state.role==='bk'?premium()?link('bk','Premium sudah aktif','Crown'):btn('upgrade','Ajukan Premium untuk sekolah','Crown'):btn('apply','Ajukan langganan sekolah','Crown','button','premium')}
-    <small>Harga sesuai penawaran sekolah. Pengelola mengaktifkan paket setelah verifikasi.</small></article></div>
-  </section>`
+  const benefits=items=>'<ul>'+items.map(t=>'<li>'+icon('CircleCheck',19)+esc(t)+'</li>').join('')+'</ul>'
+  return `<section id="paket" class="wrap space pricing"><div class="eyebrow">Pilihan akses SIGAP</div><h2>Pilih jalur sekolah atau individu.</h2>
+  <p>Harga berikut masih usulan untuk uji coba; pembayaran belum tersedia secara otomatis di website.</p>
+  <div class="halves">
+  <article class="panel stack"><span class="pill">${icon('School')} Paket sekolah · per semester</span><h3>Untuk sekolah mitra</h3>
+    ${sigapPrices.school.map(([n,p])=>'<div class="spread"><b>'+esc(n)+'</b><strong>'+rupiah(p)+'</strong></div>').join('')}
+    ${benefits(['Mental Mapping 1 kali per siswa','SIGI Chat','Seminar orang tua 1 kali','Dashboard dan pendampingan Guru BK','Sesi psikolog berbayar terpisah'])}
+    ${btn('apply','Ajukan langganan sekolah','School','','premium')}</article>
+  <article class="panel stack premium"><span class="pill">${icon('Heart')} Layanan individu</span><h3>Untuk siswa dan orang tua di luar sekolah mitra</h3>
+    ${sigapPrices.individual.map(([n,p])=>'<div class="spread"><span>'+esc(n)+'</span><strong>'+rupiah(p)+'</strong></div>').join('')}
+    ${benefits(['Paket individu: mapping 1x, chat 6 bulan, seminar 1x','Akses laporan untuk orang tua hanya dengan persetujuan anak dan verifikasi','Berani Lapor dan Bantuan segera tetap gratis'])}
+    ${link('daftar','Daftar akun individu','UserRound','button soft')}
+    <small>Checkout, aktivasi otomatis, tautan orang tua, dan pembayaran QRIS membutuhkan integrasi pembayaran dan pemeriksaan keamanan sebelum tersedia.</small>
+  </article></div></section>`
 }
 function partners(){
   return `<section id="mitra" class="learn-band"><div class="wrap stack">
@@ -149,7 +156,10 @@ function partners(){
 }
 actions.apply=plan=>dialog('Pendaftaran sekolah',`<form class="stack" data-form="apply">
   <label>Nama sekolah<input name="name" required maxlength="100"></label>
-  <label>Kota atau kabupaten<input name="city" required maxlength="80"></label>
+  <label>Area sekolah (Jabodetabek)<select name="city" required><option value="">Pilih wilayah</option>${['Jakarta Selatan','Jakarta Timur','Jakarta Barat','Jakarta Utara','Jakarta Pusat','Kota Tangerang Selatan','Kota Tangerang','Kabupaten Tangerang','Kota Depok','Kota Bogor','Kabupaten Bogor','Kota Bekasi','Kabupaten Bekasi'].map(v=>'<option>'+esc(v)+'</option>').join('')}</select></label>
+   <label>NPSN sekolah<input name="npsn" minlength="6" maxlength="12" pattern="[A-Za-z0-9]{6,12}" placeholder="Nomor identitas sekolah" required></label>
+   <small>Periksa NPSN dan nama sekolah melalui referensi resmi Kemendikdasmen. SIGAP belum terhubung otomatis ke Dapodik; data pengajuan harus diverifikasi administrator. Kode sekolah SIGAP berbeda dari NPSN dan kode registrasi Dapodik.</small>
+   <a class="inline" href="https://referensi.data.kemendikdasmen.go.id/satpen/cari" rel="noopener noreferrer" target="_blank">Cari sekolah resmi berdasarkan NPSN atau wilayah</a>
   <label>Penanggung jawab<input name="contact" required maxlength="80"></label>
   <label>Email resmi sekolah<input type="email" name="email" required maxlength="160"></label>
   <label>Paket<select name="plan"><option value="free">Gratis</option><option value="premium" ${plan==='free'?'':'selected'}>Premium · Berbayar</option></select></label>

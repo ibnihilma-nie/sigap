@@ -66,13 +66,14 @@ async function api(store, op, b, u) {
     const email = str(b.email, 160).toLowerCase()
     check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), 'Email sekolah tidak valid.')
     await run(
-      'INSERT INTO schools(name,city,email,contact,listed,requested) VALUES(?,?,?,?,?,?)',
+      'INSERT INTO schools(name,city,email,contact,listed,requested,npsn) VALUES(?,?,?,?,?,?,?)',
       str(b.name, 100),
       str(b.city, 80),
       email,
       str(b.contact, 80),
       Number(b.listed === true),
-      oneOf(b.plan, ['free', 'premium'])
+      oneOf(b.plan, ['free', 'premium']),
+      (()=>{const v=str(b.npsn||'',16,0);check(!v||/^[A-Za-z0-9]{6,12}$/.test(v),'Periksa format NPSN.');return v})()
     )
     return {}
   }
@@ -191,13 +192,20 @@ async function api(store, op, b, u) {
         return { id: s.id, groups: scheduledGroups(s.groupsJson) }
       }
       access(r && s.id === b.id)
-      if (op === 'finish')
+      if (op === 'finish') {
         await run('UPDATE reflections SET completed=1 WHERE schedule=? AND owner=?', s.id, id)
+        // Urgent safety flag only: do not transfer question-level answers or arbitrary client summary.
+        if (b.urgent === true) await run(
+          'UPDATE reflections SET summary=?,shared=? WHERE schedule=? AND owner=? AND summary IS NULL',
+          'PRIORITAS KEAMANAN: segera cek kondisi siswa secara privat. Ringkasan rinci tidak otomatis dibagikan.',
+          dateLabel(day()),s.id,id
+        )
+      }
       else {
-        access(r.completed && !r.summary && b.consent === true)
+        access(r.completed && b.consent === true && (!r.summary || r.summary.startsWith('PRIORITAS KEAMANAN:')))
         await run(
           'UPDATE reflections SET summary=?,shared=? WHERE schedule=? AND owner=?',
-          str(b.summary, 400),
+          str((r.summary ? r.summary + ' ' : '') + b.summary, 400),
           dateLabel(day()),
           s.id,
           id
@@ -338,6 +346,7 @@ async function api(store, op, b, u) {
       const data = {
         role: oneOf(b.role, ['Aku mengalaminya', 'Aku menyaksikannya', 'Aku terlibat dan ingin memperbaiki']),
         type: oneOf(b.type, ['Verbal', 'Fisik', 'Sosial', 'Digital', 'Lainnya / belum yakin']),
+        actor: oneOf(b.actor || 'Belum tahu / tidak ingin menjawab', ['Teman sekelas','Kakak kelas','Adik kelas','Teman di luar sekolah','Orang dewasa di sekolah','Orang lain','Belum tahu / tidak ingin menjawab']),
         story: str(b.story, 1500),
         place: str(b.place, 100),
         day: b.day ? date(b.day) : '',
@@ -345,6 +354,7 @@ async function api(store, op, b, u) {
         anon: b.anon !== false,
         file: bytes ? 'Lampiran ' + mime.split('/')[1].toUpperCase() : '',
         status: statuses[0],
+        urgency: b.safety === 'Aku merasa terancam' ? 'high' : b.safety === 'Aku tidak yakin' || b.type === 'Fisik' ? 'medium' : 'low',
         log: [{ status: statuses[0], date: dateLabel(day()), note: 'Laporan masuk ke dasbor Guru BK.' }]
       }
       check(data.day <= day())
@@ -387,13 +397,14 @@ async function api(store, op, b, u) {
     }
     case 'consult':
       access(role === 'keluarga' && school)
+      check(!b.urgency || ['low','medium'].includes(b.urgency), 'Dalam kondisi bahaya, cari bantuan segera, bukan jadwal konsultasi biasa.')
       check(date(b.date) >= day(), 'Periksa tanggal konsultasi.')
       await run(
         'INSERT INTO consultations(id,school,owner,topic,date,time) VALUES(?,?,?,?,?,?)',
         code(),
         school,
         id,
-        str(b.topic, 100),
+        str((b.urgency === 'medium' ? '[Perlu prioritas] ' : '') + b.topic, 100),
         b.date,
         clock(b.time)
       )

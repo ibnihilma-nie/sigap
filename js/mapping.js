@@ -69,12 +69,12 @@ function questionnaire() {
     const titles = school ? s.titles : groups.map(g => g.title)
     return `<div class="narrow stack">${head}${reminder()}
       <section class="panel stack">
-        <span class="pill">${icon('ClipboardCheck')} ${school ? 'Tes sekolah' : 'Tes mandiri · Gratis'}</span>
+        <span class="pill">${icon('ClipboardCheck')} ${school ? 'Tes sekolah · Termasuk paket' : 'Refleksi individu · Pratinjau gratis'}</span>
         <h2>${count} pertanyaan dalam ${titles.length} bagian</h2>
         <ol class="mapping-parts">${titles.map(title => `<li>${esc(title)}</li>`).join('')}</ol>
         ${!school && s?.done ? '<small>Tes sekolah sudah selesai. Kamu tetap bisa mengisi tes mandiri.</small>' : ''}
         <p>${preview ? 'Gunakan jawaban rekaan. ' : ''}Kamu boleh melewati pertanyaan atau berhenti kapan saja.
-          ${school ? 'Penyelesaian tes dicatat. Kamu bisa memilih untuk membagikan ringkasan kepada Guru BK.' : 'Jawaban dan ringkasan hanya ada di tab ini. Tes mandiri tidak tercatat sebagai tes sekolah.'}</p>
+          ${school ? 'Penyelesaian tes dicatat. Jika terindikasi bahaya serius, peringatan singkat (tanpa jawaban rinci) diteruskan kepada Guru BK untuk memeriksa keamananmu. Kamu memilih sendiri apakah ringkasan lainnya dibagikan.' : 'Jawaban dan ringkasan hanya ada di tab ini. Refleksi individu tersimpan hanya di tab ini; belum termasuk laporan digital premium atau akses orang tua.'}</p>
         <form data-form="startMapping"><button class="button wide">Mulai Mental Mapping ${icon('ArrowRight')}</button></form>
       </section>
       ${nextSteps([
@@ -168,33 +168,7 @@ actions.quizEnd = () => {
   state.quiz = null
   go(state.user ? 'siswa' : 'beranda')
 }
-function summarize(q) {
-  const subjects = new Set()
-  let count = 0
-  for (const item of q.groups.flatMap((g) => g.questions)) {
-    const a = q.answers[item.id]
-    if (!a || (!a.text && a.value == null)) continue
-    count++
-    // An affirmative experience suggests support. Context, helping and uncertainty are never scored.
-    if (
-      item.category &&
-      ((item.kind === 'scale' && a.value > 0) || (['yes', 'other'].includes(item.kind) && a.value === 1))
-    )
-      subjects.add(item.category)
-  }
-  const labels = {
-    self: 'pengalaman tidak nyaman yang kualami',
-    witness: 'kejadian yang kusaksikan',
-    reflect: 'cara memperbaiki sikapku terhadap teman'
-  }
-  return {
-    count,
-    subjects: [...subjects],
-    summary: subjects.size
-      ? 'Aku ingin membahas ' + [...subjects].map((k) => labels[k]).join(' serta ') + '.'
-      : 'Aku ingin membahas perasaan dan dukungan di sekolah.'
-  }
-}
+function summarize(q) { return assessMapping(q.answers,q.groups) }
 actions.quizNext = async () => {
   const q = state.quiz
   const invalid = qs('.question input:invalid')
@@ -209,7 +183,7 @@ actions.quizNext = async () => {
   const result = summarize(q)
   if (!result.count) return notify('Semua jawaban kosong. Kamu bisa kembali atau keluar tanpa mengirim.')
   if (q.id) {
-    await api('finish', { id: q.id })
+    await api('finish', { id: q.id, urgent: result.urgency === 'high' })
     state.schedule.done = true
   }
   q.result = result
@@ -217,16 +191,23 @@ actions.quizNext = async () => {
   render()
 }
 function mappingResult(q) {
-  const { summary, count, subjects } = q.result
+  const { summary, count, subjects, urgency, indicators } = q.result
+  const urgencyCopy = {
+    high:'Perlu pemeriksaan keamanan segera. Cari guru atau orang dewasa tepercaya sekarang. Jangan menunggu jawaban dari aplikasi.',
+    medium:'Ada tanda pengalaman atau dampak yang perlu dibicarakan bersama orang dewasa yang kamu percaya.',
+    low:'Tetap amati hubungan pertemanan dan gunakan dukungan jika ada masalah.',
+    unknown:'Jawaban belum cukup untuk menunjukkan kebutuhan dukungan. Kamu tetap boleh meminta bantuan.'
+  }
+  const indicatorRows = indicators?.length ? '<section class="stack"><h2>Indikator yang perlu diperhatikan</h2><p class="meta">Persentase berikut menggambarkan intensitas jawabanmu, bukan diagnosis, hasil tes psikologi, atau ukuran keparahan yang tervalidasi. Nilai lebih tinggi berarti topik perlu lebih diperhatikan.</p>'+indicators.map(i=>'<div class="mapping-indicator"><div class="spread"><b>'+esc(i.title)+'</b><small>'+ (i.score===null?'Belum dijawab':i.score+'% · '+i.answered+'/'+i.total+' terjawab')+'</small></div><progress value="'+(i.score??0)+'" max="100" aria-label="'+esc(i.title)+'"></progress></div>').join('')+'</section>' : ''
   return `<section class="narrow panel stack">${heading('Terima kasih sudah bercerita.', count + ' dari ' + q.total + ' pertanyaan terjawab.')}
-    <p>Ini refleksi pribadi. Kamu tetap bisa meminta bantuan kapan saja.</p>
+    <p>Ini refleksi pribadi, bukan diagnosis profesional. Kamu tetap bisa meminta bantuan kapan saja.</p>${urgency?notice('<b>'+esc(({high:'Prioritas cek keamanan',medium:'Perlu pendampingan',low:'Pemantauan dan edukasi',unknown:'Belum cukup informasi'})[urgency])+'</b><p>'+esc(urgencyCopy[urgency])+'</p>','ShieldCheck',urgency==='high'?'warn':''):''}${indicatorRows}
     ${subjects.includes('self') ? notice('Jika ada yang menyakitimu, cari orang dewasa yang kamu percaya. Kamu bisa memakai Berani Lapor.', 'HandHeart') : ''}
     ${subjects.includes('witness') ? notice('Untuk membantu teman, jaga ceritanya dan laporkan kejadian yang kamu lihat.', 'Eye') : ''}
     ${subjects.includes('reflect') ? notice('Hentikan tindakan yang membuat teman tidak nyaman. Bicarakan langkah perbaikan dengan Guru BK.', 'BookHeart') : ''}
     ${q.id ? `<h2>Pesan untuk Guru BK</h2><p>Hanya nama akun dan pesan berikut yang dibagikan jika kamu memilih untuk mengirim.</p>
     <blockquote>${esc(summary)}</blockquote>
     ${q.sent ? notice(preview ? 'Pesan bisa dilihat di mode coba Guru BK.' : 'Pesan sudah dibagikan ke Guru BK.', 'Check') : btn('quizShare', 'Bagikan ringkasan ke Guru BK', 'Send')}`
-    : `<h2>Ringkasan pribadimu</h2><blockquote>${esc(summary)}</blockquote><small>Ringkasan ini hanya ada di tab ini.</small>`}
+    : `<h2>Ringkasan pribadimu</h2><p>Hasil untuk orang tua hanya dapat diberikan setelah izinmu dan verifikasi akun orang tua. Jangan kirim tautan atau gambar hasil ke orang yang tidak kamu percaya.</p><blockquote>${esc(summary)}</blockquote><small>Ringkasan ini hanya ada di tab ini.</small>`}
     <div class="row">${subjects
       .filter((k) => k !== 'reflect')
       .map((k) =>

@@ -3,7 +3,7 @@
 const safeOptions=[['Ya, aku aman','safe','CircleCheck'],['Tidak, aku terancam','danger','TriangleAlert'],['Aku tidak yakin','danger','CircleHelp']]
 const careOptions=[['Cara bicara dengan guru','talk','MessagesSquare'],['Berani Lapor','lapor','Megaphone'],['Aku ingin lanjut cerita','story','Heart'],['Kembali ke pilihan awal','start','RotateCcw']]
 const flows={
-  start:['Hai! Aku Sigi, teman virtual SIGAP. 💜\nApa yang bisa kubantu hari ini?',[
+  start:['Hai! Aku Sigi, pendamping informasi SIGAP, bukan konselor profesional. 💜\nApa yang bisa kubantu hari ini?',[
     ['Aku mengalami perundungan','self','UsersRound'],['Aku melihat perundungan','witness','Eye'],
     ['Aku mungkin pernah merundung','reflect','UserRound'],['Aku ingin tahu tentang bullying','learn','BookOpen'],
     ['Aku ingin bercerita','story','Heart']]],
@@ -29,29 +29,37 @@ const flows={
   pause:['Boleh berhenti kapan saja. Kalau kamu siap, pilih orang yang kamu percaya untuk mendengarkanmu.',[['Kembali ke awal','start','RotateCcw'],['Lihat pendampingan','pendampingan','HandHeart']]],
   learn:['Perundungan bisa berupa ejekan, pukulan, pengucilan, atau tindakan di internet. Biasanya terjadi berulang dan orang yang disakiti kesulitan membela diri. Kamu boleh meminta bantuan sejak kejadian pertama.',[['Baca materi','belajar','BookOpen'],['Aku melihat kejadian','witness','Eye'],['Aku mengalaminya','self','Heart']]],
   support:['Terima kasih sudah cerita. Apa yang paling kamu butuhkan sekarang?',careOptions],
-  clarify:['Aku belum memahami maksudmu. Kamu bisa pilih jawaban yang paling dekat. Kalau ada bahaya, cari orang dewasa tepercaya sekarang.',safeOptions],
-  family:['Halo, saya Sigi. Apa yang ingin Anda bahas hari ini?',[
+  clarify:['Aku tidak yakin memahami ceritamu. Boleh pilih situasi yang paling sesuai? Aku tidak bisa menilai tingkat bahaya atau memberi diagnosis. Jika ada ancaman saat ini, segera cari orang dewasa tepercaya.',safeOptions],
+  family:['Halo, saya Sigi. Saya membantu orang tua mencari informasi dan langkah dukungan, bukan menilai atau mendiagnosis anak. Apa yang ingin Anda bahas?',[
     ['Anak saya bercerita','familyCare','HandHeart'],['Anak saya menyakiti teman','familyAct','UsersRound'],['Saya ingin berkonsultasi','konsultasi','MessagesSquare'],['Ada ancaman sekarang','danger','TriangleAlert']]],
   familyCare:['Dengarkan dengan tenang, terima kasih atas ceritanya, lalu tanyakan apa yang membuatnya merasa aman. Libatkan anak saat membahas langkah bersama pihak sekolah.',[['Panduan orang tua','parenting','BookHeart'],['Ajukan konsultasi','konsultasi','MessagesSquare'],['Kembali','family','RotateCcw']]],
   familyAct:['Bantu anak menghentikan tindakannya dan memahami dampaknya. Ajak guru merencanakan perubahan yang bisa dipantau, tanpa memaksakan pertemuan.',[['Panduan orang tua','parenting','BookHeart'],['Ajukan konsultasi','konsultasi','MessagesSquare'],['Kembali','family','RotateCcw']]]
 }
 const startNode=()=>state.role==='keluarga'?'family':'start'
+// Rule-based routing; uncertain text asks a question rather than inventing facts.
 function interpret(message){
-  const t=message.toLowerCase().trim()
-  if(/(ancam|bahaya|(tidak|belum|gak|ga|nggak|tak|gk|ngga|enggak) (merasa |ngerasa |begitu )?aman|tak yakin|sedang dipukul|dipukul sekarang|takut|tolong|darurat|sekarang dipukul|bunuh|melukai diri|menyakiti diri|ingin mati|mau mati|berdarah|senjata)/.test(t))return 'danger'
-  if(state.role==='keluarga'&&state.step!=='danger')return /menyakiti|mengejek/.test(t)?'familyAct':'familyCare'
-  if(flows[state.step][1]===safeOptions||state.step==='danger'){
-    if(/^(tidak|enggak|gak|ga|nggak|belum|ragu)|yakin\?|kurang yakin/.test(t))return 'danger'
-    return /^(ya|iya|aman|aku aman|saya aman|sudah aman|aku sudah aman)\b/.test(t)?'safe':'clarify'
+  const t=message.toLowerCase().trim().replace(/\s+/g,' ')
+  const urgent=/(sedang (dipukul|diancam|diserang)|dikejar sekarang|ada senjata|ingin (bunuh diri|mati)|mau (bunuh diri|mati)|melukai diri|menyakiti diri|tidak aman sekarang|gak aman sekarang|nggak aman sekarang|darurat|tolong sekarang)/.test(t)
+  if(urgent)return 'danger'
+  if(state.role==='keluarga'){
+    if(/(anak|putra|putri).*(mengejek|menyakiti|memukul|merundung|membully)|(anak saya pelaku)/.test(t))return 'familyAct'
+    if(/aman\?|bahaya\?|terancam\?/.test(t))return 'clarify'
+    return 'familyCare'
   }
-  if(/melihat|saksi|temanku di|aku lihat|ngeliat|temenku di/.test(t))return 'witness'
-  if(/aku (pernah )?(mengejek|merundung|memukul)/.test(t))return 'reflect'
-  if(/apa itu|apa artinya|pengertian/.test(t))return 'learn'
-  if(!state.safe)return /diejek|dipukul|dirundung|dibully|dikucilkan/.test(t)?'self':classify(t)
+  if(flows[state.step][1]===safeOptions||state.step==='danger'){
+    if(/^(tidak|enggak|gak|ga|nggak|belum|ragu)|kurang yakin|tidak yakin/.test(t))return 'danger'
+    if(/^(ya|iya|aman|aku aman|saya aman|sudah aman|aku sudah aman)\b/.test(t))return 'safe'
+    return 'clarify'
+  }
+  if(/aku (pernah |ikut )?(mengejek|merundung|memukul|membully)|aku menyakiti teman/.test(t))return 'reflect'
+  if(/melihat|saksi|temanku di|aku lihat|ngeliat|temenku di|temanku jadi korban/.test(t))return 'witness'
+  if(/apa itu|apa artinya|pengertian|definisi/.test(t))return 'learn'
+  if(/aku (di|sering di)?(ejek|pukul|bully|rundung|kucil)|saya (di|sering di)?(ejek|pukul|bully|rundung|kucil)/.test(t))return 'self'
+  if(!state.safe)return classify(t)
   if(/ejek|julukan|hina/.test(t))return 'verbal'
   if(/pukul|tendang|dorong/.test(t))return 'physical'
   if(/kucil|jauhi/.test(t))return 'social'
-  if(/grup|online|chat|video/.test(t))return 'digital'
+  if(/grup|online|chat|video|medsos/.test(t))return 'digital'
   return 'support'
 }
 // Small local nearest-neighbor intent model. No text is sent to an external model.
@@ -174,7 +182,7 @@ function chatView(){
   }
   const guest=!state.user
   return `<section class="chat-layout${motionPaused?' still':''}" data-skin="${outfit()}">
-    <div class="chat-title">${heading('SIGI Chat',guest?'Chat tamu hanya di tab ini. Hindari informasi pribadi.':preview?'Coba tampilan Sigi dan buka riwayat dengan ikon mahkota.':'Jawaban terpandu · Chat disimpan di akunmu.')}
+    <div class="chat-title">${heading('SIGI Chat',guest?'Chat tamu hanya di tab ini. Hindari informasi pribadi.':preview?'Coba tampilan Sigi dan buka riwayat dengan ikon mahkota.':'Jawaban terpandu sesuai peran · Tidak menggantikan Guru BK atau psikolog.')}
     <span class="chat-mascot">${chatMascot()}</span>
     ${guest?btn('closeGuest','Tutup SIGI Chat','X','icon-only'):''}</div>
     <article class="chat panel">
