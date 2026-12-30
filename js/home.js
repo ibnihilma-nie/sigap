@@ -149,7 +149,10 @@ function partners(){
 }
 actions.apply=plan=>dialog('Pendaftaran sekolah',`<form class="stack" data-form="apply">
   <label>Nama sekolah<input name="name" required maxlength="100"></label>
-  <label>Kota atau kabupaten<input name="city" required maxlength="80"></label>
+  <label>Area sekolah (Jabodetabek)<select name="city" required><option value="">Pilih wilayah</option>${['Jakarta Selatan','Jakarta Timur','Jakarta Barat','Jakarta Utara','Jakarta Pusat','Kota Tangerang Selatan','Kota Tangerang','Kabupaten Tangerang','Kota Depok','Kota Bogor','Kabupaten Bogor','Kota Bekasi','Kabupaten Bekasi'].map(v=>'<option>'+esc(v)+'</option>').join('')}</select></label>
+   <label>NPSN sekolah<input name="npsn" minlength="6" maxlength="12" pattern="[A-Za-z0-9]{6,12}" placeholder="Nomor identitas sekolah" required></label>
+   <small>Periksa NPSN dan nama sekolah melalui referensi resmi Kemendikdasmen. SIGAP belum terhubung otomatis ke Dapodik; data pengajuan harus diverifikasi administrator. Kode sekolah SIGAP berbeda dari NPSN dan kode registrasi Dapodik.</small>
+   <a class="inline" href="https://referensi.data.kemendikdasmen.go.id/satpen/cari" rel="noopener noreferrer" target="_blank">Cari sekolah resmi berdasarkan NPSN atau wilayah</a>
   <label>Penanggung jawab<input name="contact" required maxlength="80"></label>
   <label>Email resmi sekolah<input type="email" name="email" required maxlength="160"></label>
   <label>Paket<select name="plan"><option value="free">Gratis</option><option value="premium" ${plan==='free'?'':'selected'}>Premium · Berbayar</option></select></label>
